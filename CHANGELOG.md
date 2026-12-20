@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.7 — 2026-12-21
+
+- 修复插件加载失败：不再替换 React dispatcher（避免破坏其内部契约），仅将 createElement("script") 调用点替换为 null。
+- 强制全部使用 production 构建（含 JSX 运行时），消除 development 版 getOwner 调用导致的渲染异常。
+
 ## 0.1.6 — 2026-12-21
 
 - 移除图谱内自实现的棱镜/流光边框代码。边框与菜单美化属于其他插件（如 Prism）的职责，本插件不再重复实现。

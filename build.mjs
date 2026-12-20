@@ -33,16 +33,17 @@ await build({
 copyFileSync('worker-dist/worker.js', 'src/worker.txt');
 
 // 4) React DOM 的远程资源提升功能不适用于 Obsidian 本地插件。
-// 明确禁用该能力，让 Rollup 静态删除外部脚本创建代码，再交给 esbuild 打包。
+// 直接删除 createElement("script") 调用点，而不是替换 dispatcher 引用——
+// 替换 dispatcher 会破坏 React 19 内部契约（getOwner 等方法缺失）。
 const reactBundle = await rollup({
   input: 'node_modules/react-dom/cjs/react-dom-client.production.js',
   external: ['react', 'react-dom', 'scheduler'],
   plugins: [replace({
     preventAssignment: true,
     values: {
-      'X: preinitScript,': 'X: unsupportedResource,',
-      'M: preinitModuleScript': 'M: unsupportedResource',
-      'case "script":': 'case "script": throw new Error("External scripts are not supported in this Obsidian plugin.");',
+      // 把 script 资源创建点替换为返回 null（不创建 DOM 节点）
+      'resource = ownerDocument.createElement("script")': 'resource = null',
+      'styleProps = hoistableRoot.createElement("script")': 'styleProps = null',
     },
   })],
   onwarn(warning, warn) {
@@ -62,6 +63,9 @@ await build({
   external: ['obsidian', 'electron'],
   format: 'cjs',
   jsx: 'automatic',
+  jsxImportSource: 'react',
+  // 强制用 production JSX 运行时，避免 development 版的 getOwner 调用
+  define: { 'process.env.NODE_ENV': '"production"' },
   target: 'es2018',
   outfile: 'main.js',
   loader: { '.txt': 'text' },

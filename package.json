@@ -1,6 +1,6 @@
 {
   "name": "kgstrata-obsidian",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "private": true,
   "license": "MIT",
   "description": "Obsidian 分层 3D 图谱插件：标签、双链与引用链走查，灵感来自 iiwish/kgstrata",
