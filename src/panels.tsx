@@ -53,14 +53,15 @@ export function KGStrataPanels(props: PanelsProps) {
       onSelect={handleSelect}
       onError={(e) => console.warn('kgstrata error', e)}
     >
-      {/* 左上：层列表 + hero 控件 */}
-      <aside className="kgs-panel kgs-left" style={{ position: 'absolute', left: 10, top: 10, width: 168, padding: 8 }}>
+      {/* 主页面顶部：图层与视角控制；不再把控制面板悬浮在左侧。 */}
+      <aside className="kgs-panel kgs-top-controls" style={{ position: 'absolute', left: 12, top: 12, padding: 8 }}>
         <LayerList />
-        <div className="kgs-sep" />
-        <FollowToggle />
+        <div className="kgs-control-row">
+          <FollowToggle />
+          <ViewButtons />
+        </div>
         <HeroMixSlider />
         <SpreadSlider />
-        <ViewButtons />
       </aside>
 
       {/* 右上：搜索 + 详情 + 引用链（同一面板内折叠，避免重叠） */}

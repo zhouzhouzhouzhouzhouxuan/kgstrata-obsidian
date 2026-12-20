@@ -161,9 +161,11 @@ export default class KGStrataPlugin extends Plugin {
 
   async activateView() {
     const { workspace } = this.app;
+    // 图谱是主工作区：在主编辑区打开独立标签页，而非占用左侧栏。
+    // 已有标签页直接切换过去，避免重复创建；右侧控制面板保留在图谱内部。
     let leaf = workspace.getLeavesOfType(VIEW_TYPE)[0];
     if (!leaf) {
-      leaf = workspace.getRightLeaf(false) ?? workspace.getLeaf(false);
+      leaf = workspace.getLeaf('tab');
       await leaf.setViewState({ type: VIEW_TYPE, active: true });
     }
     workspace.revealLeaf(leaf);

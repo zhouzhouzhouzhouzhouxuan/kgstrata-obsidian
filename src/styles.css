@@ -62,6 +62,20 @@
   color: var(--text-muted);
 }
 
+.kgs-top-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 184px;
+  max-height: calc(100% - 24px);
+  overflow: auto;
+}
+.kgs-control-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .kgs-path-label {
   display: flex;
   flex-direction: column;

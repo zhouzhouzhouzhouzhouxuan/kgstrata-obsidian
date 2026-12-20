@@ -60984,13 +60984,14 @@ function KGStrataPanels(props) {
       onSelect: handleSelect,
       onError: (e2) => console.warn("kgstrata error", e2),
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("aside", { className: "kgs-panel kgs-left", style: { position: "absolute", left: 10, top: 10, width: 168, padding: 8 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("aside", { className: "kgs-panel kgs-top-controls", style: { position: "absolute", left: 12, top: 12, padding: 8 }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(LayerList, {}),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "kgs-sep" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(FollowToggle, {}),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "kgs-control-row", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(FollowToggle, {}),
+            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(ViewButtons, {})
+          ] }),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(HeroMixSlider, {}),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(SpreadSlider, {}),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(ViewButtons, {})
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(SpreadSlider, {})
         ] }),
         /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("aside", { className: "kgs-panel kgs-right", style: { position: "absolute", right: 10, top: 10, width: 260, maxHeight: "calc(100% - 20px)", overflow: "auto", padding: 8 }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "kgs-toggle", onClick: () => setSearchOpen((v2) => !v2), children: searchOpen ? "\u25BE \u641C\u7D22 / \u5B9A\u4F4D" : "\u25B8 \u641C\u7D22 / \u5B9A\u4F4D" }),
@@ -61158,11 +61159,10 @@ var KGStrataPlugin = class extends import_obsidian.Plugin {
     this.addSettingTab(new KGStrataSettingTab(this.app, this));
   }
   async activateView() {
-    var _a;
     const { workspace } = this.app;
     let leaf = workspace.getLeavesOfType(VIEW_TYPE)[0];
     if (!leaf) {
-      leaf = (_a = workspace.getRightLeaf(false)) != null ? _a : workspace.getLeaf(false);
+      leaf = workspace.getLeaf("tab");
       await leaf.setViewState({ type: VIEW_TYPE, active: true });
     }
     workspace.revealLeaf(leaf);
