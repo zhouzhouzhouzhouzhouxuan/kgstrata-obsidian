@@ -1,0 +1,141 @@
+.kgs-view {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* kgstrata React 面板变量 → Obsidian 主题变量 */
+.kgs-view {
+  --kgs-bg: var(--background-primary);
+  --kgs-overlay: var(--background-secondary);
+  --kgs-border: var(--background-modifier-border);
+  --kgs-border-strong: var(--background-modifier-border-hover);
+  --kgs-text: var(--text-normal);
+  --kgs-text-2: var(--text-muted);
+  --kgs-text-3: var(--text-faint);
+  --kgs-accent: var(--interactive-accent);
+  --kgs-hover: var(--background-modifier-hover);
+  --kgs-pressed: var(--background-modifier-active-hover);
+  --kgs-radius: var(--radius-l);
+}
+
+.kgs-mount canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* 面板过渡（respect reduced-motion） */
+.kgs-panel {
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+.kgs-toggle {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: var(--font-ui-small);
+  color: var(--text-normal);
+  background: transparent;
+  border: none;
+  padding: 2px 0 6px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--background-modifier-border);
+  margin-bottom: 6px;
+}
+.kgs-toggle:hover { color: var(--interactive-accent); }
+.kgs-sep {
+  height: 1px;
+  background: var(--background-modifier-border);
+  margin: 8px 0;
+}
+
+.kgs-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.kgs-path-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+.kgs-path-label select {
+  width: 100%;
+  max-width: 100%;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  border: 1px solid var(--background-modifier-border);
+}
+.kgs-path-actions { display: flex; gap: 6px; }
+.kgs-path-actions button, .kgs-path-list button {
+  background: var(--interactive-normal);
+  color: var(--text-normal);
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: none;
+  cursor: pointer;
+}
+.kgs-path-actions button:hover, .kgs-path-list button:hover { background: var(--interactive-hover); }
+.kgs-path-message { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.kgs-path-list { padding-left: 0; list-style: none; max-height: 180px; overflow: auto; }
+.kgs-path-list button { width: 100%; text-align: left; padding: 3px 6px; margin-bottom: 3px; }
+
+/* 原生轨道的 top/margin 会被 Obsidian 改写。横线直接画在输入框垂直中心，
+   轨道与圆点都取 14px 同高、零偏移，圆心必然与横线重合。 */
+.kgs-view .kgs-panel input.kgs-range[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(var(--kgs-track), var(--kgs-track)) center / 100% 2px no-repeat;
+  box-shadow: none;
+}
+.kgs-view .kgs-panel input.kgs-range[type='range']::-webkit-slider-runnable-track {
+  height: 14px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.kgs-view .kgs-panel input.kgs-range[type='range']::-webkit-slider-thumb,
+.kgs-view .kgs-panel input.kgs-range[type='range']:where(:not(:disabled))::-webkit-slider-thumb:active {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  top: 0;
+  width: 14px;
+  height: 14px;
+  margin-top: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--kgs-accent);
+  box-shadow: var(--kgs-glow, 0 0 10px rgba(var(--kgs-accent-rgb), 0.7));
+}
+.kgs-view .kgs-panel input.kgs-range[type='range']::-moz-range-track {
+  height: 14px;
+  border: 0;
+  background: transparent;
+}
+.kgs-view .kgs-panel input.kgs-range[type='range']::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--kgs-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kgs-panel { transition: none; }
+}

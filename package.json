@@ -1,0 +1,26 @@
+{
+  "name": "kgstrata-obsidian",
+  "version": "0.1.0-beta.1",
+  "private": true,
+  "license": "MIT",
+  "description": "Unofficial layered 3D tag and note graph for Obsidian, powered by kgstrata",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "kgstrata": "0.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "0.187.0",
+    "esbuild": "0.28.2",
+    "obsidian": "1.16.0",
+    "typescript": "5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
