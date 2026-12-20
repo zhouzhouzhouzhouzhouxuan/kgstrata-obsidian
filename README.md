@@ -1,5 +1,37 @@
 # KGStrata · Obsidian 分层图谱
 
+## English
+
+KGStrata turns an Obsidian vault into a layered 3D knowledge graph. Tags form the upper layer, notes form the lower layer, and links show how your ideas connect.
+
+### Features
+
+- Nested tags, folder grouping, note links, and a searchable graph.
+- Node details and shortest-path walks along real note backlinks.
+- Theme-aware panels with a cursor-following prismatic border.
+- Worker-based layout for larger graphs, with a main-thread fallback.
+
+### Installation
+
+1. Download `main.js`, `manifest.json`, and `styles.css` from the latest GitHub release.
+2. Create `.obsidian/plugins/kgstrata-graph/` in your vault and copy the three files into it.
+3. Restart Obsidian and enable **KGStrata** under **Settings → Community plugins**.
+4. Click the orbit ribbon icon or run **Open layered 3D graph** from the command palette.
+
+Desktop only; WebGL is required.
+
+### Usage
+
+Use the layer list and sliders to arrange the graph. Search for a tag or note, click a note node to open it, or choose two notes in the path panel to calculate and replay their shortest backlink path.
+
+### Privacy
+
+The plugin reads local Markdown metadata, tags, and links only. It does not send note content, include telemetry, require an account, or access external APIs.
+
+Inspired by [iiwish/kgstrata](https://github.com/iiwish/kgstrata). This is an unofficial Obsidian integration.
+
+## 中文说明
+
 一个把 Obsidian 笔记库变成**分层 3D 知识图谱**的插件：上层是标签与主题，下层是文稿，标签归属和笔记之间的双链在空间中清晰展开。
 
 灵感来自 **iiwish** 的 [kgstrata](https://github.com/iiwish/kgstrata)。感谢作者开源这个优秀的分层图谱组件，让我们能够把它带进 Obsidian 的笔记工作流。

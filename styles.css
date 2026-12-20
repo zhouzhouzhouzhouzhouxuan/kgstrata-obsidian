@@ -21,10 +21,10 @@
   --kgs-radius: var(--radius-l);
 }
 
-.kgs-mount canvas {
+.kgs-view .kgs-mount canvas {
   display: block;
-  width: 100% !important;
-  height: 100% !important;
+  width: 100%;
+  height: 100%;
 }
 
 /* 面板过渡（respect reduced-motion） */
@@ -45,7 +45,6 @@
     rgba(255, 255, 255, 0.94), #7ce2ff 24%, #a58af8 50%, #f0a37e 75%, #f6bd60 92%, transparent);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   mask-composite: exclude;
   opacity: var(--kgs-rim-opacity, 0.9);
   animation: kgs-prism-in 220ms ease;

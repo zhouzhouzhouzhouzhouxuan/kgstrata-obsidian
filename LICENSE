@@ -19,9 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-This package includes third-party software. Their copyright notices and
-license terms are preserved in `licenses/` and `THIRD_PARTY_NOTICES.md`.
-In particular, kgstrata is Copyright (c) 2026 iiwish, licensed under MIT.

@@ -1,4 +1,6 @@
 import { build } from 'esbuild';
+import { rollup } from 'rollup';
+import replace from '@rollup/plugin-replace';
 import { mkdirSync, copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
@@ -30,7 +32,30 @@ await build({
 // 3) worker 拷成 .txt，主 bundle 用 loader:text 内联为字符串
 copyFileSync('worker-dist/worker.js', 'src/worker.txt');
 
-// 4) 打包主入口为单文件 CJS（内联 worker 文本）
+// 4) React DOM 的远程资源提升功能不适用于 Obsidian 本地插件。
+// 明确禁用该能力，让 Rollup 静态删除外部脚本创建代码，再交给 esbuild 打包。
+const reactBundle = await rollup({
+  input: 'node_modules/react-dom/cjs/react-dom-client.production.js',
+  external: ['react', 'react-dom', 'scheduler'],
+  plugins: [replace({
+    preventAssignment: true,
+    values: {
+      'X: preinitScript,': 'X: unsupportedResource,',
+      'M: preinitModuleScript': 'M: unsupportedResource',
+      'case "script":': 'case "script": throw new Error("External scripts are not supported in this Obsidian plugin.");',
+    },
+  })],
+  onwarn(warning, warn) {
+    if (warning.code !== 'THIS_IS_UNDEFINED') warn(warning);
+  },
+});
+await reactBundle.write({
+  file: 'worker-dist/react-dom-local-ui.cjs',
+  format: 'cjs',
+  exports: 'auto',
+});
+
+// 5) 打包主入口为单文件 CJS（内联 worker 文本）
 await build({
   entryPoints: ['src/main.ts'],
   bundle: true,
@@ -40,9 +65,20 @@ await build({
   target: 'es2018',
   outfile: 'main.js',
   loader: { '.txt': 'text' },
+  plugins: [{
+    name: 'react-dom-local-ui',
+    setup(builder) {
+      builder.onResolve({ filter: /^react-dom\/client$/ }, () => ({
+        path: join(process.cwd(), 'worker-dist/react-dom-local-ui.cjs'),
+      }));
+    },
+  }],
 });
+if (readFileSync('main.js', 'utf8').includes('createElement("script")')) {
+  throw new Error('Build must not contain runtime script injection support.');
+}
 
-// 5) 样式：插件自有样式 + kgstrata React 面板样式（Obsidian 只加载插件根的 styles.css）
+// 6) 样式：插件自有样式 + kgstrata React 面板样式（Obsidian 只加载插件根的 styles.css）
 writeFileSync('styles.css',
   readFileSync('src/styles.css', 'utf8') + '\n' +
   readFileSync('node_modules/kgstrata/dist/react/styles.css', 'utf8')
