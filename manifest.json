@@ -1,7 +1,7 @@
 {
   "id": "kgstrata-graph",
-  "name": "KGStrata 分层图谱",
-  "version": "0.1.0",
+  "name": "KGStrata",
+  "version": "0.1.1",
   "minAppVersion": "1.5.0",
   "description": "以分层 3D 知识图谱展示标签与文稿的映射关系，由 kgstrata 驱动。",
   "author": "kgstrata-obsidian contributors",
