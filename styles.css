@@ -29,8 +29,28 @@
 
 /* 面板过渡（respect reduced-motion） */
 .kgs-panel {
+  --kgs-prism-x: -9999px;
+  --kgs-prism-y: -9999px;
   transition: opacity 200ms ease, transform 200ms ease;
 }
+.kgs-panel[data-kgs-prism-rim]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(280px circle at var(--kgs-prism-x) var(--kgs-prism-y),
+    rgba(255, 255, 255, 0.94), #7ce2ff 24%, #a58af8 50%, #f0a37e 75%, #f6bd60 92%, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: var(--kgs-rim-opacity, 0.9);
+  animation: kgs-prism-in 220ms ease;
+}
+@keyframes kgs-prism-in { from { opacity: 0; } }
 .kgs-toggle {
   display: block;
   width: 100%;
@@ -63,12 +83,19 @@
 }
 
 .kgs-top-controls {
+  width: 184px;
+  max-height: calc(100% - 24px);
+}
+.kgs-panel-scroll {
+  max-height: inherit;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.kgs-top-controls > .kgs-panel-scroll {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  width: 184px;
-  max-height: calc(100% - 24px);
-  overflow: auto;
 }
 .kgs-control-row {
   display: flex;
@@ -152,6 +179,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .kgs-panel { transition: none; }
+  .kgs-panel[data-kgs-prism-rim]::after { animation: none; }
 }
 
 /*

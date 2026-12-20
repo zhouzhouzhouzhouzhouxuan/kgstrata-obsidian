@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback, type RefObject } from 'react';
 import {
   StrataCanvas, LayerList, NodeTip, NodeSearch, NodeDetails,
   FollowToggle, HeroMixSlider, SpreadSlider, ViewButtons,
@@ -22,10 +22,66 @@ export interface PanelsProps {
   onReady: (strata: Strata, path: PathApi, highlight: HighlightApi) => void;
 }
 
+/** 每个面板独立跟踪指针；仅指针位于面板上时显示描边。 */
+function usePrismRim(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const panel = ref.current;
+    if (!panel) return;
+    const win = panel.ownerDocument.defaultView;
+    if (!win) return;
+
+    let frame = 0;
+    let x = 0;
+    let y = 0;
+    const paint = () => {
+      frame = 0;
+      const rect = panel.getBoundingClientRect();
+      panel.style.setProperty('--kgs-prism-x', `${Math.round(x - rect.left)}px`);
+      panel.style.setProperty('--kgs-prism-y', `${Math.round(y - rect.top)}px`);
+    };
+    const onEnter = (event: PointerEvent) => {
+      if (event.pointerType === 'touch' || event.buttons !== 0) return;
+      panel.setAttribute('data-kgs-prism-rim', '');
+      x = event.clientX;
+      y = event.clientY;
+      paint();
+    };
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType === 'touch' || event.buttons !== 0) {
+        onLeave();
+        return;
+      }
+      x = event.clientX;
+      y = event.clientY;
+      if (!frame) frame = win.requestAnimationFrame(paint);
+    };
+    const onLeave = () => {
+      panel.removeAttribute('data-kgs-prism-rim');
+      panel.style.removeProperty('--kgs-prism-x');
+      panel.style.removeProperty('--kgs-prism-y');
+      if (frame) win.cancelAnimationFrame(frame);
+      frame = 0;
+    };
+    panel.addEventListener('pointerenter', onEnter, { passive: true });
+    panel.addEventListener('pointermove', onMove, { passive: true });
+    panel.addEventListener('pointerleave', onLeave, { passive: true });
+    return () => {
+      panel.removeEventListener('pointerenter', onEnter);
+      panel.removeEventListener('pointermove', onMove);
+      panel.removeEventListener('pointerleave', onLeave);
+      onLeave();
+    };
+  }, [ref]);
+}
+
 export function KGStrataPanels(props: PanelsProps) {
   const { data, layoutProvider, idleRotate, onReady } = props;
   const [detailsOpen, setDetailsOpen] = useState(true);
   const [searchOpen, setSearchOpen] = useState(true);
+  const topPanel = useRef<HTMLElement>(null);
+  const rightPanel = useRef<HTMLElement>(null);
+  usePrismRim(topPanel);
+  usePrismRim(rightPanel);
 
   const options = useMemo(() => ({
     hero: 'note',
@@ -57,31 +113,35 @@ export function KGStrataPanels(props: PanelsProps) {
       onError={(e) => console.warn('kgstrata error', e)}
     >
       {/* 主页面顶部：图层与视角控制；不再把控制面板悬浮在左侧。 */}
-      <aside className="kgs-panel kgs-top-controls" style={{ position: 'absolute', left: 12, top: 12, padding: 8 }}>
-        <LayerList />
-        <div className="kgs-control-row">
-          <FollowToggle />
-          <ViewButtons />
+      <aside className="kgs-panel kgs-top-controls" ref={topPanel} style={{ position: 'absolute', left: 12, top: 12, padding: 8 }}>
+        <div className="kgs-panel-scroll">
+          <LayerList />
+          <div className="kgs-control-row">
+            <FollowToggle />
+            <ViewButtons />
+          </div>
+          <HeroMixSlider />
+          <SpreadSlider />
         </div>
-        <HeroMixSlider />
-        <SpreadSlider />
       </aside>
 
       {/* 右上：搜索 + 详情 + 引用链（同一面板内折叠，避免重叠） */}
-      <aside className="kgs-panel kgs-right" style={{ position: 'absolute', right: 10, top: 10, width: 260, maxHeight: 'calc(100% - 20px)', overflow: 'auto', padding: 8 }}>
-        <button className="kgs-toggle" onClick={() => setSearchOpen((v) => !v)}>
-          {searchOpen ? '▾ 搜索 / 定位' : '▸ 搜索 / 定位'}
-        </button>
-        {searchOpen && <NodeSearch />}
+      <aside className="kgs-panel kgs-right" ref={rightPanel} style={{ position: 'absolute', right: 10, top: 10, width: 260, maxHeight: 'calc(100% - 20px)', padding: 8 }}>
+        <div className="kgs-panel-scroll">
+          <button className="kgs-toggle" onClick={() => setSearchOpen((v) => !v)}>
+            {searchOpen ? '▾ 搜索 / 定位' : '▸ 搜索 / 定位'}
+          </button>
+          {searchOpen && <NodeSearch />}
 
-        <div className="kgs-sep" />
-        <PathPanel notes={props.notes} subscribePathNotes={props.subscribePathNotes} getPathNotesRevision={props.getPathNotesRevision} onOpenNote={props.onSelectNode} />
+          <div className="kgs-sep" />
+          <PathPanel notes={props.notes} subscribePathNotes={props.subscribePathNotes} getPathNotesRevision={props.getPathNotesRevision} onOpenNote={props.onSelectNode} />
 
-        <div className="kgs-sep" />
-        <button className="kgs-toggle" onClick={() => setDetailsOpen((v) => !v)}>
-          {detailsOpen ? '▾ 节点详情 / 寻路' : '▸ 节点详情 / 寻路'}
-        </button>
-        {detailsOpen && <NodeDetails />}
+          <div className="kgs-sep" />
+          <button className="kgs-toggle" onClick={() => setDetailsOpen((v) => !v)}>
+            {detailsOpen ? '▾ 节点详情 / 寻路' : '▸ 节点详情 / 寻路'}
+          </button>
+          {detailsOpen && <NodeDetails />}
+        </div>
       </aside>
 
       <NodeTip />

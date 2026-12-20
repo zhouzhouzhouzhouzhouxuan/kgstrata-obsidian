@@ -61021,10 +61021,63 @@ function highlightFadePlugin() {
 
 // src/panels.tsx
 var import_jsx_runtime4 = __toESM(require_jsx_runtime());
+function usePrismRim(ref) {
+  (0, import_react5.useEffect)(() => {
+    const panel = ref.current;
+    if (!panel) return;
+    const win = panel.ownerDocument.defaultView;
+    if (!win) return;
+    let frame2 = 0;
+    let x3 = 0;
+    let y3 = 0;
+    const paint = () => {
+      frame2 = 0;
+      const rect = panel.getBoundingClientRect();
+      panel.style.setProperty("--kgs-prism-x", `${Math.round(x3 - rect.left)}px`);
+      panel.style.setProperty("--kgs-prism-y", `${Math.round(y3 - rect.top)}px`);
+    };
+    const onEnter = (event) => {
+      if (event.pointerType === "touch" || event.buttons !== 0) return;
+      panel.setAttribute("data-kgs-prism-rim", "");
+      x3 = event.clientX;
+      y3 = event.clientY;
+      paint();
+    };
+    const onMove = (event) => {
+      if (event.pointerType === "touch" || event.buttons !== 0) {
+        onLeave();
+        return;
+      }
+      x3 = event.clientX;
+      y3 = event.clientY;
+      if (!frame2) frame2 = win.requestAnimationFrame(paint);
+    };
+    const onLeave = () => {
+      panel.removeAttribute("data-kgs-prism-rim");
+      panel.style.removeProperty("--kgs-prism-x");
+      panel.style.removeProperty("--kgs-prism-y");
+      if (frame2) win.cancelAnimationFrame(frame2);
+      frame2 = 0;
+    };
+    panel.addEventListener("pointerenter", onEnter, { passive: true });
+    panel.addEventListener("pointermove", onMove, { passive: true });
+    panel.addEventListener("pointerleave", onLeave, { passive: true });
+    return () => {
+      panel.removeEventListener("pointerenter", onEnter);
+      panel.removeEventListener("pointermove", onMove);
+      panel.removeEventListener("pointerleave", onLeave);
+      onLeave();
+    };
+  }, [ref]);
+}
 function KGStrataPanels(props) {
   const { data, layoutProvider, idleRotate, onReady } = props;
   const [detailsOpen, setDetailsOpen] = (0, import_react5.useState)(true);
   const [searchOpen, setSearchOpen] = (0, import_react5.useState)(true);
+  const topPanel = (0, import_react5.useRef)(null);
+  const rightPanel = (0, import_react5.useRef)(null);
+  usePrismRim(topPanel);
+  usePrismRim(rightPanel);
   const options = (0, import_react5.useMemo)(() => ({
     hero: "note",
     locale: "zh-CN",
@@ -61052,7 +61105,7 @@ function KGStrataPanels(props) {
       onSelect: handleSelect,
       onError: (e2) => console.warn("kgstrata error", e2),
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("aside", { className: "kgs-panel kgs-top-controls", style: { position: "absolute", left: 12, top: 12, padding: 8 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("aside", { className: "kgs-panel kgs-top-controls", ref: topPanel, style: { position: "absolute", left: 12, top: 12, padding: 8 }, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "kgs-panel-scroll", children: [
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(LayerList, {}),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "kgs-control-row", children: [
             /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(FollowToggle, {}),
@@ -61060,8 +61113,8 @@ function KGStrataPanels(props) {
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(HeroMixSlider, {}),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(SpreadSlider, {})
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("aside", { className: "kgs-panel kgs-right", style: { position: "absolute", right: 10, top: 10, width: 260, maxHeight: "calc(100% - 20px)", overflow: "auto", padding: 8 }, children: [
+        ] }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("aside", { className: "kgs-panel kgs-right", ref: rightPanel, style: { position: "absolute", right: 10, top: 10, width: 260, maxHeight: "calc(100% - 20px)", padding: 8 }, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "kgs-panel-scroll", children: [
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "kgs-toggle", onClick: () => setSearchOpen((v2) => !v2), children: searchOpen ? "\u25BE \u641C\u7D22 / \u5B9A\u4F4D" : "\u25B8 \u641C\u7D22 / \u5B9A\u4F4D" }),
           searchOpen && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(NodeSearch, {}),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "kgs-sep" }),
@@ -61069,7 +61122,7 @@ function KGStrataPanels(props) {
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "kgs-sep" }),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "kgs-toggle", onClick: () => setDetailsOpen((v2) => !v2), children: detailsOpen ? "\u25BE \u8282\u70B9\u8BE6\u60C5 / \u5BFB\u8DEF" : "\u25B8 \u8282\u70B9\u8BE6\u60C5 / \u5BFB\u8DEF" }),
           detailsOpen && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(NodeDetails, {})
-        ] }),
+        ] }) }),
         /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(NodeTip, {})
       ]
     }
