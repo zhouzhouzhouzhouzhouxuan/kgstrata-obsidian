@@ -52520,63 +52520,10 @@ function highlightFadePlugin() {
 
 // src/panels.tsx
 var import_jsx_runtime4 = __toESM(require_jsx_runtime());
-function usePrismRim(ref) {
-  (0, import_react5.useEffect)(() => {
-    const panel = ref.current;
-    if (!panel) return;
-    const win = panel.ownerDocument.defaultView;
-    if (!win) return;
-    let frame2 = 0;
-    let x3 = 0;
-    let y3 = 0;
-    const paint = () => {
-      frame2 = 0;
-      const rect = panel.getBoundingClientRect();
-      panel.style.setProperty("--kgs-prism-x", `${Math.round(x3 - rect.left)}px`);
-      panel.style.setProperty("--kgs-prism-y", `${Math.round(y3 - rect.top)}px`);
-    };
-    const onEnter = (event) => {
-      if (event.pointerType === "touch" || event.buttons !== 0) return;
-      panel.setAttribute("data-kgs-prism-rim", "");
-      x3 = event.clientX;
-      y3 = event.clientY;
-      paint();
-    };
-    const onMove = (event) => {
-      if (event.pointerType === "touch" || event.buttons !== 0) {
-        onLeave();
-        return;
-      }
-      x3 = event.clientX;
-      y3 = event.clientY;
-      if (!frame2) frame2 = win.requestAnimationFrame(paint);
-    };
-    const onLeave = () => {
-      panel.removeAttribute("data-kgs-prism-rim");
-      panel.style.removeProperty("--kgs-prism-x");
-      panel.style.removeProperty("--kgs-prism-y");
-      if (frame2) win.cancelAnimationFrame(frame2);
-      frame2 = 0;
-    };
-    panel.addEventListener("pointerenter", onEnter, { passive: true });
-    panel.addEventListener("pointermove", onMove, { passive: true });
-    panel.addEventListener("pointerleave", onLeave, { passive: true });
-    return () => {
-      panel.removeEventListener("pointerenter", onEnter);
-      panel.removeEventListener("pointermove", onMove);
-      panel.removeEventListener("pointerleave", onLeave);
-      onLeave();
-    };
-  }, [ref]);
-}
 function KGStrataPanels(props) {
   const { data, layoutProvider, idleRotate, onReady } = props;
   const [detailsOpen, setDetailsOpen] = (0, import_react5.useState)(true);
   const [searchOpen, setSearchOpen] = (0, import_react5.useState)(true);
-  const topPanel = (0, import_react5.useRef)(null);
-  const rightPanel = (0, import_react5.useRef)(null);
-  usePrismRim(topPanel);
-  usePrismRim(rightPanel);
   const options = (0, import_react5.useMemo)(() => ({
     hero: "note",
     locale: "zh-CN",
@@ -52604,7 +52551,7 @@ function KGStrataPanels(props) {
       onSelect: handleSelect,
       onError: (e2) => console.warn("kgstrata error", e2),
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("aside", { className: "kgs-panel kgs-top-controls", ref: topPanel, style: { position: "absolute", left: 12, top: 12, padding: 8 }, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "kgs-panel-scroll", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("aside", { className: "kgs-panel kgs-top-controls", style: { position: "absolute", left: 12, top: 12, padding: 8 }, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "kgs-panel-scroll", children: [
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(LayerList, {}),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "kgs-control-row", children: [
             /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(FollowToggle, {}),
@@ -52613,7 +52560,7 @@ function KGStrataPanels(props) {
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(HeroMixSlider, {}),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(SpreadSlider, {})
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("aside", { className: "kgs-panel kgs-right", ref: rightPanel, style: { position: "absolute", right: 10, top: 10, width: 260, maxHeight: "calc(100% - 20px)", padding: 8 }, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "kgs-panel-scroll", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("aside", { className: "kgs-panel kgs-right", style: { position: "absolute", right: 10, top: 10, width: 260, maxHeight: "calc(100% - 20px)", padding: 8 }, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "kgs-panel-scroll", children: [
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "kgs-toggle", onClick: () => setSearchOpen((v2) => !v2), children: searchOpen ? "\u25BE \u641C\u7D22 / \u5B9A\u4F4D" : "\u25B8 \u641C\u7D22 / \u5B9A\u4F4D" }),
           searchOpen && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(NodeSearch, {}),
           /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "kgs-sep" }),
@@ -52644,8 +52591,7 @@ var DEFAULT_SETTINGS = {
   showNoteLinks: true,
   idleRotate: false,
   followActiveLeaf: true,
-  themeFollow: true,
-  prismFlow: true
+  themeFollow: true
 };
 var KGStrataView = class extends import_obsidian.ItemView {
   constructor(leaf, plugin) {
@@ -52676,7 +52622,6 @@ var KGStrataView = class extends import_obsidian.ItemView {
     const c4 = this.contentEl;
     c4.empty();
     c4.addClass("kgs-view");
-    c4.toggleClass("kgs-allow-prism-motion", this.plugin.settings.prismFlow);
     this.root = (0, import_client.createRoot)(c4);
     this.renderPanels();
     const d2 = (0, import_obsidian.debounce)(() => {
@@ -52875,13 +52820,6 @@ var KGStrataSettingTab = class extends import_obsidian.PluginSettingTab {
     new import_obsidian.Setting(containerEl).setName("\u8DDF\u968F Obsidian \u4E3B\u9898").setDesc("\u56FE\u8C31\u914D\u8272\u8DDF\u968F\u5F53\u524D\u4E3B\u9898\u7684 accent \u4E0E\u660E\u6697\u3002").addToggle((t3) => t3.setValue(this.plugin.settings.themeFollow).onChange(async (v2) => {
       this.plugin.settings.themeFollow = v2;
       await this.save();
-    }));
-    new import_obsidian.Setting(containerEl).setName("\u6D41\u5149\u8FB9\u6846").setDesc("\u63A7\u5236\u9762\u677F\u7684\u5F69\u8679\u8FB9\u6846\u6301\u7EED\u6D41\u52A8\uFF1B\u5173\u95ED\u540E\u4FDD\u6301\u9759\u6001\uFF08\u7CFB\u7EDF\u51CF\u52A8\u6548\u65F6\u540C\u6837\u751F\u6548\uFF09\u3002").addToggle((t3) => t3.setValue(this.plugin.settings.prismFlow).onChange(async (v2) => {
-      this.plugin.settings.prismFlow = v2;
-      await this.save();
-      this.app.workspace.getLeavesOfType(VIEW_TYPE).forEach((l3) => {
-        if (l3.view instanceof KGStrataView) l3.view.contentEl.toggleClass("kgs-allow-prism-motion", v2);
-      });
     }));
     new import_obsidian.Setting(containerEl).setName("\u53EA\u5305\u542B\u8FD9\u4E9B\u6807\u7B7E").setDesc("\u9017\u53F7\u5206\u9694\uFF0C\u7559\u7A7A\u4E3A\u5168\u90E8\u3002\u6539\u540E\u70B9\u201C\u91CD\u5EFA\u201D\u3002").addTextArea((t3) => t3.setPlaceholder("\u4F8B\u5982\uFF1A\u4EBA\u7269,\u9635\u8425").setValue(this.plugin.settings.includeTags.join(",")).onChange(async (v2) => {
       this.plugin.settings.includeTags = v2.split(/[,\s]+/).map((s3) => s3.trim()).filter(Boolean);

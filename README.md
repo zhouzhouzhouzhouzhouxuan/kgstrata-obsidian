@@ -8,7 +8,7 @@ KGStrata turns an Obsidian vault into a layered 3D knowledge graph. Tags form th
 
 - Nested tags, folder grouping, note links, and a searchable graph.
 - Node details and shortest-path walks along real note backlinks.
-- Theme-aware panels with an animated prismatic border and a cursor-following highlight.
+- Theme-aware panels; border/rim decoration is left to other plugins.
 - Worker-based layout for larger graphs, with a main-thread fallback.
 
 ### Installation
@@ -64,7 +64,6 @@ Inspired by [iiwish/kgstrata](https://github.com/iiwish/kgstrata). This is an un
 - 搜索定位：快速找到某个标签或文稿。
 - 节点详情与寻路：查看节点的关联，探索不同节点之间的路径。
 - 视角控制：总览、叠看和视角复位。
-- 光标棱镜描边：光标经过控制面板时显示局部彩虹渐变边框，离开即消失，不依赖其他插件。
 
 ### 沿引用链走查笔记
 

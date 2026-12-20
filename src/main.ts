@@ -20,12 +20,11 @@ interface Settings extends BuildOptions {
   idleRotate: boolean;
   followActiveLeaf: boolean;
   themeFollow: boolean;
-  prismFlow: boolean;
 }
 const DEFAULT_SETTINGS: Settings = {
   includeTags: [], maxNotesPerTag: 80, nestTags: true,
   groupByFolder: true, maxNotes: 600, showNoteLinks: true,
-  idleRotate: false, followActiveLeaf: true, themeFollow: true, prismFlow: true,
+  idleRotate: false, followActiveLeaf: true, themeFollow: true,
 };
 
 class KGStrataView extends ItemView {
@@ -50,7 +49,6 @@ class KGStrataView extends ItemView {
     const c = this.contentEl;
     c.empty();
     c.addClass('kgs-view');
-    c.toggleClass('kgs-allow-prism-motion', this.plugin.settings.prismFlow);
 
     this.root = createRoot(c);
     this.renderPanels();
@@ -246,14 +244,6 @@ class KGStrataSettingTab extends PluginSettingTab {
       t.setValue(this.plugin.settings.followActiveLeaf).onChange(async (v) => { this.plugin.settings.followActiveLeaf = v; await this.save(); }));
     new Setting(containerEl).setName('跟随 Obsidian 主题').setDesc('图谱配色跟随当前主题的 accent 与明暗。').addToggle((t) =>
       t.setValue(this.plugin.settings.themeFollow).onChange(async (v) => { this.plugin.settings.themeFollow = v; await this.save(); }));
-    new Setting(containerEl).setName('流光边框').setDesc('控制面板的彩虹边框持续流动；关闭后保持静态（系统减动效时同样生效）。').addToggle((t) =>
-      t.setValue(this.plugin.settings.prismFlow).onChange(async (v) => {
-        this.plugin.settings.prismFlow = v;
-        await this.save();
-        this.app.workspace.getLeavesOfType(VIEW_TYPE).forEach((l) => {
-          if (l.view instanceof KGStrataView) l.view.contentEl.toggleClass('kgs-allow-prism-motion', v);
-        });
-      }));
     new Setting(containerEl).setName('只包含这些标签').setDesc('逗号分隔，留空为全部。改后点“重建”。').addTextArea((t) =>
       t.setPlaceholder('例如：人物,阵营').setValue(this.plugin.settings.includeTags.join(',')).onChange(async (v) => {
         this.plugin.settings.includeTags = v.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
