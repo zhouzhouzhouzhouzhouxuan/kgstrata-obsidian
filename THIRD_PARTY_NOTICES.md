@@ -1,6 +1,7 @@
 # 第三方声明
 
-本插件基于 [kgstrata](https://github.com/iiwish/kgstrata)，不是原作者或 Obsidian 官方发布的插件。
+本插件基于 [iiwish/kgstrata](https://github.com/iiwish/kgstrata)，不是原作者或 Obsidian 官方发布的插件。
+组件介绍视频：https://www.bilibili.com/video/BV1anyJziEJd/
 构建产物包含以下运行时依赖；其原始许可证已一并保留。
 
 | 包 | 版本 | 许可 | 原文 |

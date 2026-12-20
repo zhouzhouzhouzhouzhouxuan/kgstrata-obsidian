@@ -3,7 +3,7 @@
   "version": "0.1.0-beta.1",
   "private": true,
   "license": "MIT",
-  "description": "Unofficial layered 3D tag and note graph for Obsidian, powered by kgstrata",
+  "description": "Obsidian 分层 3D 图谱插件：标签、双链与引用链走查，灵感来自 iiwish/kgstrata",
   "scripts": {
     "build": "node build.mjs",
     "test": "vitest run"
