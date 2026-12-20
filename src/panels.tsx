@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useRef, useState, useCallback } from 'react';
 import {
   StrataCanvas, LayerList, NodeTip, NodeSearch, NodeDetails,
   FollowToggle, HeroMixSlider, SpreadSlider, ViewButtons,
@@ -9,6 +9,7 @@ import type { LayoutProvider } from 'kgstrata';
 import { pathPlugin } from 'kgstrata/path';
 import type { PathApi } from 'kgstrata/path';
 import { PathPanel, type NoteLinkNode } from './path-panel';
+import { highlightFadePlugin, type HighlightApi } from './highlight';
 
 export interface PanelsProps {
   data: StrataData;
@@ -18,7 +19,7 @@ export interface PanelsProps {
   notes: NoteLinkNode[];
   subscribePathNotes: (notify: () => void) => () => void;
   getPathNotesRevision: () => number;
-  onReady: (strata: Strata, path: PathApi) => void;
+  onReady: (strata: Strata, path: PathApi, highlight: HighlightApi) => void;
 }
 
 export function KGStrataPanels(props: PanelsProps) {
@@ -37,10 +38,12 @@ export function KGStrataPanels(props: PanelsProps) {
     layout: layoutProvider,
   }), [layoutProvider, idleRotate]);
 
-  const plugins = useMemo(() => [pathPlugin()], []);
+  const plugins = useMemo(() => [pathPlugin(), highlightFadePlugin()], []);
 
-  const handleSelect = useCallback((info: { node: { id: string } | null }) => {
-    if (info.node) props.onSelectNode(info.node.id);
+  const handleSelect = useCallback((info: { node: { id: string } | null; source?: string }) => {
+    // 只有用户真正点击画布节点才打开笔记；API 触发的 select（如“定位当前笔记”）
+    // 如果也走 openNote，会 reveal 回笔记标签页，造成“点图谱却跳回 04”的回环。
+    if (info.node && info.source === 'pointer') props.onSelectNode(info.node.id);
   }, [props]);
 
   return (
@@ -49,7 +52,7 @@ export function KGStrataPanels(props: PanelsProps) {
       options={options}
       plugins={plugins}
       style={{ height: '100%', minHeight: 0 }}
-      onReady={(s, apis) => { onReady(s, apis[0]); }}
+      onReady={(s, apis) => { onReady(s, apis[0] as PathApi, apis[1] as HighlightApi); }}
       onSelect={handleSelect}
       onError={(e) => console.warn('kgstrata error', e)}
     >

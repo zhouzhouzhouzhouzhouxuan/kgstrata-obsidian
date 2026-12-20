@@ -59,17 +59,23 @@ class KGStrataView extends ItemView {
     this.registerEvent(this.app.vault.on('delete', d));
     this.registerEvent(this.app.vault.on('rename', d));
 
-    this.registerEvent(this.app.workspace.on('active-leaf-change', () => {
-      if (!this.plugin.settings.followActiveLeaf || !this.strata || !this.data) return;
-      const f = this.app.workspace.getActiveFile();
-      if (!f) return;
-      const id = 'note:' + f.path;
-      if (this.data.nodes.some((n) => n.id === id)) this.strata.select(id);
+    this.registerEvent(this.app.workspace.on('active-leaf-change', (leaf) => {
+      if (!leaf || !(leaf.view instanceof MarkdownView)) return;
+      this.onActiveLeafChange();
     }));
 
     this.registerEvent(this.app.workspace.on('css-change', () => {
       if (this.strata && this.plugin.settings.themeFollow) this.strata.setTheme(obsidianTheme());
     }));
+  }
+
+  /** 切换到 Markdown 笔记时，在图谱中定位该笔记（仅当该笔记在图中）。 */
+  onActiveLeafChange() {
+    if (!this.plugin.settings.followActiveLeaf || !this.strata || !this.data) return;
+    const f = this.app.workspace.getActiveFile();
+    if (!f) return;
+    const id = 'note:' + f.path;
+    if (this.data.nodes.some((n) => n.id === id)) this.strata.select(id);
   }
 
   private renderPanels() {
@@ -183,11 +189,35 @@ export default class KGStrataPlugin extends Plugin {
     // 图谱是主工作区：在主编辑区打开独立标签页，而非占用左侧栏。
     // 已有标签页直接切换过去，避免重复创建；右侧控制面板保留在图谱内部。
     let leaf = workspace.getLeavesOfType(VIEW_TYPE)[0];
+    // 优先复用当前活动的图谱标签页，而不是拿第一个。
+    if (workspace.activeLeaf?.view?.getViewType() === VIEW_TYPE) {
+      leaf = workspace.activeLeaf;
+    }
     if (!leaf) {
+      // 只有首次创建时才设置视图类型。
       leaf = workspace.getLeaf('tab');
       await leaf.setViewState({ type: VIEW_TYPE, active: true });
     }
+    // 已有图谱叶子时，直接 revealLeaf + selectTabIndex，完全不调 setViewState。
     workspace.revealLeaf(leaf);
+    const parent = leaf.parent as unknown as {
+      children?: unknown[];
+      selectTabIndex?: (index: number) => void;
+    };
+    if (parent && Array.isArray(parent.children)) {
+      const index = parent.children.indexOf(leaf);
+      if (index >= 0) parent.selectTabIndex?.(index);
+    }
+    // 延迟定位：等切换完成后再定位当前笔记，避免切换瞬间触发对旧笔记的高亮。
+    window.setTimeout(() => {
+      if (!this.settings.followActiveLeaf) return;
+      const f = workspace.getActiveFile();
+      if (!f) return;
+      const view = workspace.getLeavesOfType(VIEW_TYPE)[0]?.view;
+      if (view && view instanceof KGStrataView) {
+        view.onActiveLeafChange();
+      }
+    }, 120);
   }
 
   onunload() { this.app.workspace.detachLeavesOfType(VIEW_TYPE); }

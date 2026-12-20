@@ -60951,6 +60951,74 @@ function PathPanel({ notes, subscribePathNotes, getPathNotesRevision, onOpenNote
   ] });
 }
 
+// src/highlight.ts
+var HOLD = 2.5;
+var FADE = 1.2;
+function highlightFadePlugin() {
+  return {
+    name: "obsidian-highlight-fade",
+    install(ctx) {
+      let selectedId = null;
+      let since = -Infinity;
+      let frames = 0;
+      const clock2 = () => Date.now() / 1e3;
+      const offSelect = ctx.on("select", (info) => {
+        var _a, _b, _c;
+        const id = (_b = (_a = info.node) == null ? void 0 : _a.id) != null ? _b : null;
+        if (id) {
+          selectedId = id;
+          since = clock2();
+          frames = 0;
+          (_c = ctx.invalidate) == null ? void 0 : _c.call(ctx);
+        }
+      });
+      const overlay = {
+        needsFrame() {
+          return selectedId !== null && clock2() - since < HOLD + FADE;
+        },
+        paint(looks) {
+          if (!selectedId) return;
+          const elapsed = clock2() - since;
+          if (elapsed >= HOLD + FADE) {
+            selectedId = null;
+            return;
+          }
+          const index3 = ctx.indexOf(selectedId);
+          if (index3 < 0 || index3 >= looks.nodes.length) return;
+          frames++;
+          const k2 = ctx.reducedMotion ? elapsed < HOLD ? 1 : 0 : elapsed <= HOLD ? 1 : 1 - (elapsed - HOLD) / FADE;
+          if (k2 <= 0) {
+            selectedId = null;
+            return;
+          }
+          window.__kgsHl = { id: selectedId, k: k2, elapsed, frames };
+          const node = looks.nodes[index3];
+          const theme = ctx.theme;
+          if (node.ring) node.ring = { ...node.ring, alpha: Math.max(node.ring.alpha, k2) };
+          else node.ring = { color: theme.highlight, alpha: k2 };
+          if (node.halo) node.halo = { ...node.halo, alpha: Math.max(node.halo.alpha, k2 * 0.9), size: node.halo.size * (1 + 0.6 * k2) };
+          else node.halo = { color: theme.accent, alpha: k2 * 0.9, size: 1.6 };
+          node.intensity = Math.max(node.intensity, 1 + 0.8 * k2);
+          if (node.label) node.label = { ...node.label, alpha: Math.max(node.label.alpha, k2), full: true };
+        }
+      };
+      const remove = ctx.overlay(overlay);
+      ctx.onDispose(() => {
+        offSelect();
+        remove();
+      });
+      return {
+        clear() {
+          var _a;
+          selectedId = null;
+          window.__kgsHl = void 0;
+          (_a = ctx.invalidate) == null ? void 0 : _a.call(ctx);
+        }
+      };
+    }
+  };
+}
+
 // src/panels.tsx
 var import_jsx_runtime4 = __toESM(require_jsx_runtime());
 function KGStrataPanels(props) {
@@ -60967,9 +61035,9 @@ function KGStrataPanels(props) {
     labels: { mode: "auto", max: 160 },
     layout: layoutProvider
   }), [layoutProvider, idleRotate]);
-  const plugins = (0, import_react5.useMemo)(() => [pathPlugin()], []);
+  const plugins = (0, import_react5.useMemo)(() => [pathPlugin(), highlightFadePlugin()], []);
   const handleSelect = (0, import_react5.useCallback)((info) => {
-    if (info.node) props.onSelectNode(info.node.id);
+    if (info.node && info.source === "pointer") props.onSelectNode(info.node.id);
   }, [props]);
   return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
     ne,
@@ -60979,7 +61047,7 @@ function KGStrataPanels(props) {
       plugins,
       style: { height: "100%", minHeight: 0 },
       onReady: (s3, apis) => {
-        onReady(s3, apis[0]);
+        onReady(s3, apis[0], apis[1]);
       },
       onSelect: handleSelect,
       onError: (e2) => console.warn("kgstrata error", e2),
@@ -61064,16 +61132,21 @@ var KGStrataView = class extends import_obsidian.ItemView {
     this.registerEvent(this.app.vault.on("create", d2));
     this.registerEvent(this.app.vault.on("delete", d2));
     this.registerEvent(this.app.vault.on("rename", d2));
-    this.registerEvent(this.app.workspace.on("active-leaf-change", () => {
-      if (!this.plugin.settings.followActiveLeaf || !this.strata || !this.data) return;
-      const f2 = this.app.workspace.getActiveFile();
-      if (!f2) return;
-      const id = "note:" + f2.path;
-      if (this.data.nodes.some((n6) => n6.id === id)) this.strata.select(id);
+    this.registerEvent(this.app.workspace.on("active-leaf-change", (leaf) => {
+      if (!leaf || !(leaf.view instanceof import_obsidian.MarkdownView)) return;
+      this.onActiveLeafChange();
     }));
     this.registerEvent(this.app.workspace.on("css-change", () => {
       if (this.strata && this.plugin.settings.themeFollow) this.strata.setTheme(obsidianTheme());
     }));
+  }
+  /** 切换到 Markdown 笔记时，在图谱中定位该笔记（仅当该笔记在图中）。 */
+  onActiveLeafChange() {
+    if (!this.plugin.settings.followActiveLeaf || !this.strata || !this.data) return;
+    const f2 = this.app.workspace.getActiveFile();
+    if (!f2) return;
+    const id = "note:" + f2.path;
+    if (this.data.nodes.some((n6) => n6.id === id)) this.strata.select(id);
   }
   renderPanels() {
     var _a, _b;
@@ -61175,13 +61248,32 @@ var KGStrataPlugin = class extends import_obsidian.Plugin {
     this.addSettingTab(new KGStrataSettingTab(this.app, this));
   }
   async activateView() {
+    var _a, _b, _c;
     const { workspace } = this.app;
     let leaf = workspace.getLeavesOfType(VIEW_TYPE)[0];
+    if (((_b = (_a = workspace.activeLeaf) == null ? void 0 : _a.view) == null ? void 0 : _b.getViewType()) === VIEW_TYPE) {
+      leaf = workspace.activeLeaf;
+    }
     if (!leaf) {
       leaf = workspace.getLeaf("tab");
       await leaf.setViewState({ type: VIEW_TYPE, active: true });
     }
     workspace.revealLeaf(leaf);
+    const parent = leaf.parent;
+    if (parent && Array.isArray(parent.children)) {
+      const index3 = parent.children.indexOf(leaf);
+      if (index3 >= 0) (_c = parent.selectTabIndex) == null ? void 0 : _c.call(parent, index3);
+    }
+    window.setTimeout(() => {
+      var _a2;
+      if (!this.settings.followActiveLeaf) return;
+      const f2 = workspace.getActiveFile();
+      if (!f2) return;
+      const view = (_a2 = workspace.getLeavesOfType(VIEW_TYPE)[0]) == null ? void 0 : _a2.view;
+      if (view && view instanceof KGStrataView) {
+        view.onActiveLeafChange();
+      }
+    }, 120);
   }
   onunload() {
     this.app.workspace.detachLeavesOfType(VIEW_TYPE);
