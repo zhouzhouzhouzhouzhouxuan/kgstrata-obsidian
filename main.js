@@ -52841,7 +52841,7 @@ var KGStrataSettingTab = class extends import_obsidian.PluginSettingTab {
   display() {
     const { containerEl } = this;
     containerEl.empty();
-    new import_obsidian.Setting(containerEl).setName("KGStrata \u5206\u5C42\u56FE\u8C31").setHeading();
+    new import_obsidian.Setting(containerEl).setName("\u56FE\u8C31\u8BBE\u7F6E").setHeading();
     new import_obsidian.Setting(containerEl).setName("\u5D4C\u5957\u6807\u7B7E\u5C42\u7EA7").setDesc("#\u4EBA\u7269/\u8700\u6C49 \u5C55\u5F00\u4E3A #\u4EBA\u7269 \u5305\u542B #\u4EBA\u7269/\u8700\u6C49\u3002").addToggle((t3) => t3.setValue(this.plugin.settings.nestTags).onChange(async (v2) => {
       this.plugin.settings.nestTags = v2;
       await this.save();

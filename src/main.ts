@@ -227,7 +227,7 @@ class KGStrataSettingTab extends PluginSettingTab {
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
-    new Setting(containerEl).setName('KGStrata 分层图谱').setHeading();
+    new Setting(containerEl).setName('图谱设置').setHeading();
     new Setting(containerEl).setName('嵌套标签层级').setDesc('#人物/蜀汉 展开为 #人物 包含 #人物/蜀汉。').addToggle((t) =>
       t.setValue(this.plugin.settings.nestTags).onChange(async (v) => { this.plugin.settings.nestTags = v; await this.save(); }));
     new Setting(containerEl).setName('按文件夹分组').setDesc('文稿层按顶层文件夹分区上色。').addToggle((t) =>
