@@ -61108,7 +61108,23 @@ var KGStrataView = class extends import_obsidian.ItemView {
   }
   async openNote(path) {
     const f2 = this.app.vault.getAbstractFileByPath(path);
-    if (f2 instanceof import_obsidian.TFile) await this.app.workspace.getLeaf(false).openFile(f2);
+    if (!(f2 instanceof import_obsidian.TFile)) return;
+    const { workspace } = this.app;
+    const existing = workspace.getLeavesOfType("markdown").find(
+      (leaf2) => {
+        var _a;
+        return leaf2.view instanceof import_obsidian.MarkdownView && ((_a = leaf2.view.file) == null ? void 0 : _a.path) === path;
+      }
+    );
+    if (existing) {
+      workspace.revealLeaf(existing);
+      return;
+    }
+    const current = workspace.getMostRecentLeaf(workspace.rootSplit);
+    const markdownLeaf = (current == null ? void 0 : current.view.getViewType()) === "markdown" ? current : workspace.getLeavesOfType("markdown")[0];
+    const leaf = markdownLeaf != null ? markdownLeaf : workspace.getLeaf("tab");
+    await leaf.openFile(f2);
+    workspace.revealLeaf(leaf);
   }
   async rebuild() {
     if (!this.strata || this.disposed || this.rebuilding) return;

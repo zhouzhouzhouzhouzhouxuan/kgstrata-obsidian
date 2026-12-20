@@ -1,6 +1,6 @@
 import {
   ItemView, Plugin, PluginSettingTab, Setting, App,
-  TFile, WorkspaceLeaf, debounce,
+  TFile, WorkspaceLeaf, debounce, MarkdownView,
 } from 'obsidian';
 import { createRoot, type Root } from 'react-dom/client';
 import { createElement } from 'react';
@@ -106,7 +106,26 @@ class KGStrataView extends ItemView {
 
   private async openNote(path: string) {
     const f = this.app.vault.getAbstractFileByPath(path);
-    if (f instanceof TFile) await this.app.workspace.getLeaf(false).openFile(f);
+    if (!(f instanceof TFile)) return;
+
+    const { workspace } = this.app;
+    // 先复用主编辑区已经打开此笔记的标签页，避免每次点击都新建。
+    const existing = workspace.getLeavesOfType('markdown').find((leaf) =>
+      leaf.view instanceof MarkdownView && leaf.view.file?.path === path
+    );
+    if (existing) {
+      workspace.revealLeaf(existing);
+      return;
+    }
+
+    // 否则复用主编辑区当前的 Markdown 标签页；没有笔记页时才新建一个。
+    const current = workspace.getMostRecentLeaf(workspace.rootSplit);
+    const markdownLeaf = current?.view.getViewType() === 'markdown'
+      ? current
+      : workspace.getLeavesOfType('markdown')[0];
+    const leaf = markdownLeaf ?? workspace.getLeaf('tab');
+    await leaf.openFile(f);
+    workspace.revealLeaf(leaf);
   }
 
   async rebuild() {
