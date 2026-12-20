@@ -52644,7 +52644,8 @@ var DEFAULT_SETTINGS = {
   showNoteLinks: true,
   idleRotate: false,
   followActiveLeaf: true,
-  themeFollow: true
+  themeFollow: true,
+  prismFlow: true
 };
 var KGStrataView = class extends import_obsidian.ItemView {
   constructor(leaf, plugin) {
@@ -52675,6 +52676,7 @@ var KGStrataView = class extends import_obsidian.ItemView {
     const c4 = this.contentEl;
     c4.empty();
     c4.addClass("kgs-view");
+    c4.toggleClass("kgs-allow-prism-motion", this.plugin.settings.prismFlow);
     this.root = (0, import_client.createRoot)(c4);
     this.renderPanels();
     const d2 = (0, import_obsidian.debounce)(() => {
@@ -52873,6 +52875,13 @@ var KGStrataSettingTab = class extends import_obsidian.PluginSettingTab {
     new import_obsidian.Setting(containerEl).setName("\u8DDF\u968F Obsidian \u4E3B\u9898").setDesc("\u56FE\u8C31\u914D\u8272\u8DDF\u968F\u5F53\u524D\u4E3B\u9898\u7684 accent \u4E0E\u660E\u6697\u3002").addToggle((t3) => t3.setValue(this.plugin.settings.themeFollow).onChange(async (v2) => {
       this.plugin.settings.themeFollow = v2;
       await this.save();
+    }));
+    new import_obsidian.Setting(containerEl).setName("\u6D41\u5149\u8FB9\u6846").setDesc("\u63A7\u5236\u9762\u677F\u7684\u5F69\u8679\u8FB9\u6846\u6301\u7EED\u6D41\u52A8\uFF1B\u5173\u95ED\u540E\u4FDD\u6301\u9759\u6001\uFF08\u7CFB\u7EDF\u51CF\u52A8\u6548\u65F6\u540C\u6837\u751F\u6548\uFF09\u3002").addToggle((t3) => t3.setValue(this.plugin.settings.prismFlow).onChange(async (v2) => {
+      this.plugin.settings.prismFlow = v2;
+      await this.save();
+      this.app.workspace.getLeavesOfType(VIEW_TYPE).forEach((l3) => {
+        if (l3.view instanceof KGStrataView) l3.view.contentEl.toggleClass("kgs-allow-prism-motion", v2);
+      });
     }));
     new import_obsidian.Setting(containerEl).setName("\u53EA\u5305\u542B\u8FD9\u4E9B\u6807\u7B7E").setDesc("\u9017\u53F7\u5206\u9694\uFF0C\u7559\u7A7A\u4E3A\u5168\u90E8\u3002\u6539\u540E\u70B9\u201C\u91CD\u5EFA\u201D\u3002").addTextArea((t3) => t3.setPlaceholder("\u4F8B\u5982\uFF1A\u4EBA\u7269,\u9635\u8425").setValue(this.plugin.settings.includeTags.join(",")).onChange(async (v2) => {
       this.plugin.settings.includeTags = v2.split(/[,\s]+/).map((s3) => s3.trim()).filter(Boolean);

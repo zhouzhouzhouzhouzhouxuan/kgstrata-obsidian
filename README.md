@@ -8,7 +8,7 @@ KGStrata turns an Obsidian vault into a layered 3D knowledge graph. Tags form th
 
 - Nested tags, folder grouping, note links, and a searchable graph.
 - Node details and shortest-path walks along real note backlinks.
-- Theme-aware panels with a cursor-following prismatic border.
+- Theme-aware panels with an animated prismatic border and a cursor-following highlight.
 - Worker-based layout for larger graphs, with a main-thread fallback.
 
 ### Installation

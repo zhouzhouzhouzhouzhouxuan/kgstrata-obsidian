@@ -31,8 +31,15 @@
 .kgs-panel {
   --kgs-prism-x: -9999px;
   --kgs-prism-y: -9999px;
+  --kgs-prism-angle: 0deg;
   transition: opacity 200ms ease, transform 200ms ease;
 }
+@property --kgs-prism-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+.kgs-panel::before,
 .kgs-panel[data-kgs-prism-rim]::after {
   content: '';
   position: absolute;
@@ -41,15 +48,26 @@
   padding: 1.5px;
   pointer-events: none;
   z-index: 1;
-  background: radial-gradient(280px circle at var(--kgs-prism-x) var(--kgs-prism-y),
-    rgba(255, 255, 255, 0.94), #7ce2ff 24%, #a58af8 50%, #f0a37e 75%, #f6bd60 92%, transparent);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  opacity: var(--kgs-rim-opacity, 0.9);
+}
+.kgs-panel::before {
+  background: conic-gradient(from var(--kgs-prism-angle),
+    #7ce2ff, #a58af8, #f0a37e, #f6bd60, #7ce2ff);
+  opacity: 0.72;
+}
+.kgs-view.kgs-allow-prism-motion .kgs-panel::before {
+  animation: kgs-prism-flow 6s linear infinite;
+}
+.kgs-panel[data-kgs-prism-rim]::after {
+  background: radial-gradient(280px circle at var(--kgs-prism-x) var(--kgs-prism-y),
+    rgba(255, 255, 255, 0.9), rgba(124, 226, 255, 0.65) 24%, rgba(165, 138, 248, 0.5) 50%, transparent 92%);
+  opacity: 0.9;
   animation: kgs-prism-in 220ms ease;
 }
 @keyframes kgs-prism-in { from { opacity: 0; } }
+@keyframes kgs-prism-flow { to { --kgs-prism-angle: 360deg; } }
 .kgs-toggle {
   display: block;
   width: 100%;
