@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { usePlugin, useStrata } from 'kgstrata/react';
 import type { PathApi } from 'kgstrata/path';
-import type { StrataData } from 'kgstrata';
 import { adjacencyOf, shortestPath } from './paths';
 
 export interface NoteLinkNode { id: string; label: string; targets: string[]; }

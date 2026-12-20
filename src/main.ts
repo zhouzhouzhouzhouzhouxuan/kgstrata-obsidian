@@ -53,7 +53,7 @@ class KGStrataView extends ItemView {
     this.root = createRoot(c);
     this.renderPanels();
 
-    const d = debounce(() => { if (!this.disposed) this.rebuild(); }, 700, true);
+    const d = debounce(() => { if (!this.disposed) void void this.rebuild(); }, 700, true);
     this.registerEvent(this.app.vault.on('modify', d));
     this.registerEvent(this.app.vault.on('create', d));
     this.registerEvent(this.app.vault.on('delete', d));
@@ -91,11 +91,11 @@ class KGStrataView extends ItemView {
       },
       onSelectNode: (id: string) => {
         const path = notePathFromId(id);
-        if (path) this.openNote(path);
+        if (path) void this.openNote(path);
       },
       onReady: (s) => {
         this.strata = s;
-        this.rebuild();
+        void this.rebuild();
       },
     }));
   }
@@ -120,7 +120,7 @@ class KGStrataView extends ItemView {
       leaf.view instanceof MarkdownView && leaf.view.file?.path === path
     );
     if (existing) {
-      workspace.revealLeaf(existing);
+      await workspace.revealLeaf(existing);
       return;
     }
 
@@ -131,7 +131,7 @@ class KGStrataView extends ItemView {
       : workspace.getLeavesOfType('markdown')[0];
     const leaf = markdownLeaf ?? workspace.getLeaf('tab');
     await leaf.openFile(f);
-    workspace.revealLeaf(leaf);
+    await workspace.revealLeaf(leaf);
   }
 
   async rebuild() {
@@ -177,10 +177,10 @@ export default class KGStrataPlugin extends Plugin {
   settings: Settings = { ...DEFAULT_SETTINGS };
 
   async onload() {
-    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData() as Partial<Settings> | null);
     this.registerView(VIEW_TYPE, (leaf) => new KGStrataView(leaf, this));
-    this.addRibbonIcon('orbit', '打开 KGStrata 分层图谱', () => this.activateView());
-    this.addCommand({ id: 'open-kgstrata-graph', name: '打开分层 3D 图谱', callback: () => this.activateView() });
+    this.addRibbonIcon('orbit', '打开 KGStrata 分层图谱', () => { void this.activateView(); });
+    this.addCommand({ id: 'open-graph', name: '打开分层 3D 图谱', callback: () => { void this.activateView(); } });
     this.addSettingTab(new KGStrataSettingTab(this.app, this));
   }
 
@@ -190,16 +190,15 @@ export default class KGStrataPlugin extends Plugin {
     // 已有标签页直接切换过去，避免重复创建；右侧控制面板保留在图谱内部。
     let leaf = workspace.getLeavesOfType(VIEW_TYPE)[0];
     // 优先复用当前活动的图谱标签页，而不是拿第一个。
-    if (workspace.activeLeaf?.view?.getViewType() === VIEW_TYPE) {
-      leaf = workspace.activeLeaf;
-    }
+    const activeGraph = workspace.getActiveViewOfType(KGStrataView);
+    if (activeGraph) leaf = activeGraph.leaf;
     if (!leaf) {
       // 只有首次创建时才设置视图类型。
       leaf = workspace.getLeaf('tab');
       await leaf.setViewState({ type: VIEW_TYPE, active: true });
     }
     // 已有图谱叶子时，直接 revealLeaf + selectTabIndex，完全不调 setViewState。
-    workspace.revealLeaf(leaf);
+    await workspace.revealLeaf(leaf);
     const parent = leaf.parent as unknown as {
       children?: unknown[];
       selectTabIndex?: (index: number) => void;
@@ -220,7 +219,7 @@ export default class KGStrataPlugin extends Plugin {
     }, 120);
   }
 
-  onunload() { this.app.workspace.detachLeavesOfType(VIEW_TYPE); }
+  onunload() {}
 }
 
 class KGStrataSettingTab extends PluginSettingTab {
@@ -228,7 +227,7 @@ class KGStrataSettingTab extends PluginSettingTab {
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
-    containerEl.createEl('h2', { text: 'KGStrata 分层图谱' });
+    new Setting(containerEl).setName('KGStrata 分层图谱').setHeading();
     new Setting(containerEl).setName('嵌套标签层级').setDesc('#人物/蜀汉 展开为 #人物 包含 #人物/蜀汉。').addToggle((t) =>
       t.setValue(this.plugin.settings.nestTags).onChange(async (v) => { this.plugin.settings.nestTags = v; await this.save(); }));
     new Setting(containerEl).setName('按文件夹分组').setDesc('文稿层按顶层文件夹分区上色。').addToggle((t) =>

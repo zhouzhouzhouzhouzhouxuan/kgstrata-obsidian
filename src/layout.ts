@@ -1,5 +1,4 @@
-import type { Strata, StrataLayout, StrataOptions } from 'kgstrata';
-import type { StrataData, DeepPartial, Theme } from 'kgstrata';
+import type { StrataData, StrataLayout } from 'kgstrata';
 import { resolve, layoutStrata } from 'kgstrata/headless';
 
 export function computeLayoutMainThread(data: StrataData): StrataLayout {
@@ -28,7 +27,7 @@ function runOnceWorker(data: StrataData, src: string, timeoutMs: number): Promis
     const timer = window.setTimeout(() => finish(null), timeoutMs);
     const finish = (v: StrataLayout | null) => {
       if (settled) return; settled = true;
-      clearTimeout(timer);
+      window.clearTimeout(timer);
       try { worker?.terminate(); } catch { /* ignore */ }
       if (url) { try { URL.revokeObjectURL(url); } catch { /* ignore */ } }
       res(v);

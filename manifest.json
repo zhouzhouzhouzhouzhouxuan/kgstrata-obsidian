@@ -1,8 +1,8 @@
 {
   "id": "kgstrata-graph",
   "name": "KGStrata",
-  "version": "0.1.2",
-  "minAppVersion": "1.5.0",
+  "version": "0.1.3",
+  "minAppVersion": "1.13.0",
   "description": "Explore tags, notes, and backlinks in a layered 3D knowledge graph.",
   "author": "kgstrata-obsidian contributors",
   "isDesktopOnly": true

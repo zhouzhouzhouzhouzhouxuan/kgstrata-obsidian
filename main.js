@@ -17477,7 +17477,7 @@ function runOnceWorker(data, src, timeoutMs) {
     const finish = (v2) => {
       if (settled) return;
       settled = true;
-      clearTimeout(timer2);
+      window.clearTimeout(timer2);
       try {
         worker == null ? void 0 : worker.terminate();
       } catch (e2) {
@@ -52678,7 +52678,7 @@ var KGStrataView = class extends import_obsidian.ItemView {
     this.root = (0, import_client.createRoot)(c4);
     this.renderPanels();
     const d2 = (0, import_obsidian.debounce)(() => {
-      if (!this.disposed) this.rebuild();
+      if (!this.disposed) void void this.rebuild();
     }, 700, true);
     this.registerEvent(this.app.vault.on("modify", d2));
     this.registerEvent(this.app.vault.on("create", d2));
@@ -52714,11 +52714,11 @@ var KGStrataView = class extends import_obsidian.ItemView {
       },
       onSelectNode: (id) => {
         const path = notePathFromId(id);
-        if (path) this.openNote(path);
+        if (path) void this.openNote(path);
       },
       onReady: (s3) => {
         this.strata = s3;
-        this.rebuild();
+        void this.rebuild();
       }
     }));
   }
@@ -52742,14 +52742,14 @@ var KGStrataView = class extends import_obsidian.ItemView {
       }
     );
     if (existing) {
-      workspace.revealLeaf(existing);
+      await workspace.revealLeaf(existing);
       return;
     }
     const current = workspace.getMostRecentLeaf(workspace.rootSplit);
     const markdownLeaf = (current == null ? void 0 : current.view.getViewType()) === "markdown" ? current : workspace.getLeavesOfType("markdown")[0];
     const leaf = markdownLeaf != null ? markdownLeaf : workspace.getLeaf("tab");
     await leaf.openFile(f2);
-    workspace.revealLeaf(leaf);
+    await workspace.revealLeaf(leaf);
   }
   async rebuild() {
     if (!this.strata || this.disposed || this.rebuilding) return;
@@ -52795,26 +52795,29 @@ var KGStrataPlugin = class extends import_obsidian.Plugin {
   async onload() {
     this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
     this.registerView(VIEW_TYPE, (leaf) => new KGStrataView(leaf, this));
-    this.addRibbonIcon("orbit", "\u6253\u5F00 KGStrata \u5206\u5C42\u56FE\u8C31", () => this.activateView());
-    this.addCommand({ id: "open-kgstrata-graph", name: "\u6253\u5F00\u5206\u5C42 3D \u56FE\u8C31", callback: () => this.activateView() });
+    this.addRibbonIcon("orbit", "\u6253\u5F00 KGStrata \u5206\u5C42\u56FE\u8C31", () => {
+      void this.activateView();
+    });
+    this.addCommand({ id: "open-graph", name: "\u6253\u5F00\u5206\u5C42 3D \u56FE\u8C31", callback: () => {
+      void this.activateView();
+    } });
     this.addSettingTab(new KGStrataSettingTab(this.app, this));
   }
   async activateView() {
-    var _a, _b, _c;
+    var _a;
     const { workspace } = this.app;
     let leaf = workspace.getLeavesOfType(VIEW_TYPE)[0];
-    if (((_b = (_a = workspace.activeLeaf) == null ? void 0 : _a.view) == null ? void 0 : _b.getViewType()) === VIEW_TYPE) {
-      leaf = workspace.activeLeaf;
-    }
+    const activeGraph = workspace.getActiveViewOfType(KGStrataView);
+    if (activeGraph) leaf = activeGraph.leaf;
     if (!leaf) {
       leaf = workspace.getLeaf("tab");
       await leaf.setViewState({ type: VIEW_TYPE, active: true });
     }
-    workspace.revealLeaf(leaf);
+    await workspace.revealLeaf(leaf);
     const parent = leaf.parent;
     if (parent && Array.isArray(parent.children)) {
       const index3 = parent.children.indexOf(leaf);
-      if (index3 >= 0) (_c = parent.selectTabIndex) == null ? void 0 : _c.call(parent, index3);
+      if (index3 >= 0) (_a = parent.selectTabIndex) == null ? void 0 : _a.call(parent, index3);
     }
     window.setTimeout(() => {
       var _a2;
@@ -52828,7 +52831,6 @@ var KGStrataPlugin = class extends import_obsidian.Plugin {
     }, 120);
   }
   onunload() {
-    this.app.workspace.detachLeavesOfType(VIEW_TYPE);
   }
 };
 var KGStrataSettingTab = class extends import_obsidian.PluginSettingTab {
@@ -52839,7 +52841,7 @@ var KGStrataSettingTab = class extends import_obsidian.PluginSettingTab {
   display() {
     const { containerEl } = this;
     containerEl.empty();
-    containerEl.createEl("h2", { text: "KGStrata \u5206\u5C42\u56FE\u8C31" });
+    new import_obsidian.Setting(containerEl).setName("KGStrata \u5206\u5C42\u56FE\u8C31").setHeading();
     new import_obsidian.Setting(containerEl).setName("\u5D4C\u5957\u6807\u7B7E\u5C42\u7EA7").setDesc("#\u4EBA\u7269/\u8700\u6C49 \u5C55\u5F00\u4E3A #\u4EBA\u7269 \u5305\u542B #\u4EBA\u7269/\u8700\u6C49\u3002").addToggle((t3) => t3.setValue(this.plugin.settings.nestTags).onChange(async (v2) => {
       this.plugin.settings.nestTags = v2;
       await this.save();

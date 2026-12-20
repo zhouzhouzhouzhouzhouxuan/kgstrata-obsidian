@@ -40,7 +40,7 @@ function collectTags(app: App, f: TFile): string[] {
       if (norm) set.add(norm);
     }
   }
-  const fm = c.frontmatter?.tags;
+  const fm: unknown = c.frontmatter?.tags;
   const fmList: string[] = Array.isArray(fm)
     ? fm.map(String)
     : typeof fm === 'string'
