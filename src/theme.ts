@@ -27,5 +27,13 @@ export function obsidianTheme(): DeepPartial<Theme> {
     font: cssVar('--font-interface') || undefined,
     mono: cssVar('--font-monospace') || undefined,
     diffScheme: light ? 'light' : 'dark',
+    // 更柔和的明暗过渡
+    haloAlpha: [0.22, 0.20, 0.17, 0.14, 0.12, 0.10],
+    haloSize: [3.6, 3.5, 3.4, 3.2, 3.0, 2.8],
+    magnitude: [1, 0.99, 0.97, 0.94, 0.91, 0.87],
+    lineTint: light ? 0.65 : 0.75,
+    starWhite: 0.10,
+    fog: { near: 20, far: 160 },
+    recede: 0.85,
   };
 }

@@ -16651,7 +16651,32 @@ function checkLayout(t3, n6, r6, i7, a6) {
 function computeLayoutMainThread(data) {
   const { resolved } = resolve(data);
   const most = Math.max(1, ...resolved.layers.map((l3) => l3.nodes.length));
-  return layoutStrata(resolved, { radius: 26 * Math.max(1, Math.sqrt(most / 110)) });
+  const layout = layoutStrata(resolved, { radius: 26 * Math.max(1, Math.sqrt(most / 110)) });
+  return enrichLayout(layout, data);
+}
+function enrichLayout(layout, data) {
+  var _a, _b, _c;
+  const degree = /* @__PURE__ */ new Map();
+  for (const r6 of data.relations) {
+    degree.set(r6.source, ((_a = degree.get(r6.source)) != null ? _a : 0) + 1);
+    degree.set(r6.target, ((_b = degree.get(r6.target)) != null ? _b : 0) + 1);
+  }
+  const nodes = [...layout.nodes.values()];
+  if (nodes.length === 0) return layout;
+  const maxDeg = Math.max(1, ...nodes.map((n6) => {
+    var _a2;
+    return (_a2 = degree.get(n6.id)) != null ? _a2 : 0;
+  }));
+  for (const n6 of nodes) {
+    const deg = (_c = degree.get(n6.id)) != null ? _c : 0;
+    const importance = deg / maxDeg;
+    const dist = Math.hypot(n6.x, n6.z);
+    if (dist < 1e-6) continue;
+    const targetDist = dist * (1.25 - 0.5 * importance);
+    const scale = targetDist / dist;
+    layout.nodes.set(n6.id, { ...n6, x: n6.x * scale, z: n6.z * scale });
+  }
+  return layout;
 }
 async function computeLayout(data, workerSrc, timeoutMs = 8e3) {
   const t0 = performance.now();
@@ -16708,35 +16733,6 @@ function makeInjectedProvider(getLayout) {
     if (consumed) return null;
     consumed = true;
     return getLayout();
-  };
-}
-
-// src/theme.ts
-function cssVar(name) {
-  try {
-    return getComputedStyle(document.body).getPropertyValue(name).trim();
-  } catch (e2) {
-    return "";
-  }
-}
-function obsidianTheme() {
-  const light = document.body.classList.contains("theme-light");
-  const accent = cssVar("--interactive-accent");
-  return {
-    scheme: light ? "light" : "dark",
-    background: cssVar("--background-primary") || void 0,
-    accent: accent || void 0,
-    label: {
-      primary: cssVar("--text-normal") || void 0,
-      secondary: cssVar("--text-muted") || void 0,
-      halo: cssVar("--background-primary") || void 0
-    },
-    plate: {
-      caption: cssVar("--text-faint") || void 0
-    },
-    font: cssVar("--font-interface") || void 0,
-    mono: cssVar("--font-monospace") || void 0,
-    diffScheme: light ? "light" : "dark"
   };
 }
 
@@ -51416,6 +51412,43 @@ function NodeTip(e2) {
   return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(`div`, { className: cx(`kgs-tip`, e2.className), style: { left: a6.pointer.x + s3, top: a6.pointer.y + c4, ...e2.style }, role: `tooltip`, children: [/* @__PURE__ */ (0, import_jsx_runtime2.jsx)(`b`, { children: a6.label }), /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(`span`, { children: l3 }), d2 && !(t3 == null ? void 0 : t3.subgraph) && /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(`span`, { children: d2 })] });
 }
 
+// src/theme.ts
+function cssVar(name) {
+  try {
+    return getComputedStyle(document.body).getPropertyValue(name).trim();
+  } catch (e2) {
+    return "";
+  }
+}
+function obsidianTheme() {
+  const light = document.body.classList.contains("theme-light");
+  const accent = cssVar("--interactive-accent");
+  return {
+    scheme: light ? "light" : "dark",
+    background: cssVar("--background-primary") || void 0,
+    accent: accent || void 0,
+    label: {
+      primary: cssVar("--text-normal") || void 0,
+      secondary: cssVar("--text-muted") || void 0,
+      halo: cssVar("--background-primary") || void 0
+    },
+    plate: {
+      caption: cssVar("--text-faint") || void 0
+    },
+    font: cssVar("--font-interface") || void 0,
+    mono: cssVar("--font-monospace") || void 0,
+    diffScheme: light ? "light" : "dark",
+    // 更柔和的明暗过渡
+    haloAlpha: [0.22, 0.2, 0.17, 0.14, 0.12, 0.1],
+    haloSize: [3.6, 3.5, 3.4, 3.2, 3, 2.8],
+    magnitude: [1, 0.99, 0.97, 0.94, 0.91, 0.87],
+    lineTint: light ? 0.65 : 0.75,
+    starWhite: 0.1,
+    fog: { near: 20, far: 160 },
+    recede: 0.85
+  };
+}
+
 // node_modules/kgstrata/dist/chunks/path-DPrpgBpn.js
 var r5 = 0.8;
 function traceSteps(e2, t3, n6) {
@@ -51777,7 +51810,6 @@ var worker_default = '(() => {\n  var __defProp = Object.defineProperty;\n  var 
 
 // src/main.ts
 var WORKER_SRC = worker_default && typeof worker_default === "string" ? worker_default : null;
-var VIEW_TYPE = "kgstrata-graph-view";
 var LAYOUT_WORKER_THRESHOLD = 300;
 var DEFAULT_SETTINGS = {
   includeTags: [],
@@ -51790,10 +51822,10 @@ var DEFAULT_SETTINGS = {
   followActiveLeaf: true,
   themeFollow: true
 };
-var KGStrataView = class extends import_obsidian.ItemView {
-  constructor(leaf, plugin) {
-    super(leaf);
+var GraphOverlay = class {
+  constructor(plugin, leaf) {
     this.plugin = plugin;
+    this.leaf = leaf;
     this.root = null;
     this.strata = null;
     this.layout = null;
@@ -51804,45 +51836,90 @@ var KGStrataView = class extends import_obsidian.ItemView {
     this.rebuilding = false;
     this.disposed = false;
     this.layoutGeneration = 0;
+    this.container = null;
+    this.originalContent = null;
+    this.fadeTimer = null;
   }
-  getViewType() {
-    return VIEW_TYPE;
-  }
-  getDisplayText() {
-    return "KGStrata \u5206\u5C42\u56FE\u8C31";
-  }
-  getIcon() {
-    return "orbit";
-  }
-  async onOpen() {
+  async show() {
+    if (!(this.leaf.view instanceof import_obsidian.MarkdownView)) return;
+    if (this.container) {
+      this.container.remove();
+      this.container = null;
+    }
+    const contentEl = this.leaf.view.contentEl;
     this.disposed = false;
-    const c4 = this.contentEl;
-    c4.empty();
-    c4.addClass("kgs-view");
-    this.root = (0, import_client.createRoot)(c4);
+    this.originalContent = contentEl;
+    this.container = contentEl.createDiv({ cls: "kgs-overlay kgs-view" });
+    this.container.style.cssText = "position:absolute;inset:0;z-index:10;background:var(--background-primary);opacity:0;transition:opacity 200ms ease;";
+    for (const child of Array.from(contentEl.children)) {
+      if (child !== this.container && !child.classList.contains("kgs-overlay")) {
+        child.style.visibility = "hidden";
+      }
+    }
+    this.root = (0, import_client.createRoot)(this.container);
     this.renderPanels();
+    for (const el of Array.from(contentEl.querySelectorAll(".kgs-overlay"))) {
+      if (el !== this.container) el.remove();
+    }
+    this.container.getBoundingClientRect();
+    this.container.style.opacity = "1";
     const d2 = (0, import_obsidian.debounce)(() => {
-      if (!this.disposed) void void this.rebuild();
+      if (!this.disposed) void this.rebuild();
     }, 700, true);
-    this.registerEvent(this.app.vault.on("modify", d2));
-    this.registerEvent(this.app.vault.on("create", d2));
-    this.registerEvent(this.app.vault.on("delete", d2));
-    this.registerEvent(this.app.vault.on("rename", d2));
-    this.registerEvent(this.app.workspace.on("active-leaf-change", (leaf) => {
-      if (!leaf || !(leaf.view instanceof import_obsidian.MarkdownView)) return;
-      this.onActiveLeafChange();
-    }));
-    this.registerEvent(this.app.workspace.on("css-change", () => {
-      if (this.strata && this.plugin.settings.themeFollow) this.strata.setTheme(obsidianTheme());
-    }));
+    this.plugin.registerEvent(this.plugin.app.vault.on("modify", d2));
+    this.plugin.registerEvent(this.plugin.app.vault.on("create", d2));
+    this.plugin.registerEvent(this.plugin.app.vault.on("delete", d2));
+    this.plugin.registerEvent(this.plugin.app.vault.on("rename", d2));
   }
-  /** 切换到 Markdown 笔记时，在图谱中定位该笔记（仅当该笔记在图中）。 */
-  onActiveLeafChange() {
-    if (!this.plugin.settings.followActiveLeaf || !this.strata || !this.data) return;
-    const f2 = this.app.workspace.getActiveFile();
-    if (!f2) return;
-    const id = "note:" + f2.path;
-    if (this.data.nodes.some((n6) => n6.id === id)) this.strata.select(id);
+  hide() {
+    if (this.disposed) return;
+    this.disposed = true;
+    if (this.fadeTimer !== null) window.clearTimeout(this.fadeTimer);
+    if (this.originalContent) {
+      for (const child of Array.from(this.originalContent.children)) {
+        if (child.classList.contains("kgs-overlay")) continue;
+        const el = child;
+        el.style.visibility = "";
+        el.style.opacity = "0";
+        el.style.transition = "opacity 200ms ease";
+      }
+      void this.originalContent.offsetHeight;
+      for (const child of Array.from(this.originalContent.children)) {
+        if (child.classList.contains("kgs-overlay")) continue;
+        child.style.opacity = "1";
+      }
+    }
+    if (this.container) this.container.style.opacity = "0";
+    this.fadeTimer = window.setTimeout(() => this.cleanup(), 200);
+  }
+  /** 立即释放资源；卸载或叶子被替换时不能等动画。 */
+  dispose() {
+    if (this.fadeTimer !== null) window.clearTimeout(this.fadeTimer);
+    this.disposed = true;
+    this.restoreEditor();
+    this.cleanup();
+  }
+  restoreEditor() {
+    if (!this.originalContent) return;
+    for (const child of Array.from(this.originalContent.children)) {
+      if (child.classList.contains("kgs-overlay")) continue;
+      const el = child;
+      el.style.visibility = "";
+      el.style.opacity = "";
+      el.style.transition = "";
+    }
+  }
+  cleanup() {
+    var _a, _b, _c;
+    this.fadeTimer = null;
+    (_a = this.strata) == null ? void 0 : _a.dispose();
+    this.strata = null;
+    this.pathNotesListeners.clear();
+    (_b = this.root) == null ? void 0 : _b.unmount();
+    this.root = null;
+    (_c = this.container) == null ? void 0 : _c.remove();
+    this.container = null;
+    this.originalContent = null;
   }
   renderPanels() {
     var _a, _b;
@@ -51876,9 +51953,9 @@ var KGStrataView = class extends import_obsidian.ItemView {
     }));
   }
   async openNote(path) {
-    const f2 = this.app.vault.getAbstractFileByPath(path);
+    const f2 = this.plugin.app.vault.getAbstractFileByPath(path);
     if (!(f2 instanceof import_obsidian.TFile)) return;
-    const { workspace } = this.app;
+    const { workspace } = this.plugin.app;
     const existing = workspace.getLeavesOfType("markdown").find(
       (leaf2) => {
         var _a;
@@ -51899,7 +51976,7 @@ var KGStrataView = class extends import_obsidian.ItemView {
     if (!this.strata || this.disposed || this.rebuilding) return;
     this.rebuilding = true;
     try {
-      const data = buildFromVault(this.app, this.plugin.settings);
+      const data = buildFromVault(this.plugin.app, this.plugin.settings);
       this.data = data;
       if (data.nodes.length === 0) {
         this.layout = null;
@@ -51921,60 +51998,55 @@ var KGStrataView = class extends import_obsidian.ItemView {
       this.rebuilding = false;
     }
   }
-  async onClose() {
-    var _a, _b;
-    this.disposed = true;
-    (_a = this.strata) == null ? void 0 : _a.dispose();
-    this.strata = null;
-    this.pathNotesListeners.clear();
-    (_b = this.root) == null ? void 0 : _b.unmount();
-    this.root = null;
-  }
 };
 var KGStrataPlugin = class extends import_obsidian.Plugin {
   constructor() {
     super(...arguments);
     this.settings = { ...DEFAULT_SETTINGS };
+    this.overlay = null;
+    this.toggling = false;
   }
   async onload() {
     this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
-    this.registerView(VIEW_TYPE, (leaf) => new KGStrataView(leaf, this));
     this.addRibbonIcon("orbit", "\u6253\u5F00 KGStrata \u5206\u5C42\u56FE\u8C31", () => {
-      void this.activateView();
+      void this.toggleGraph();
     });
     this.addCommand({ id: "open-graph", name: "\u6253\u5F00\u5206\u5C42 3D \u56FE\u8C31", callback: () => {
-      void this.activateView();
+      void this.toggleGraph();
     } });
     this.addSettingTab(new KGStrataSettingTab(this.app, this));
+    this.registerEvent(this.app.workspace.on("file-open", () => {
+      var _a;
+      (_a = this.overlay) == null ? void 0 : _a.dispose();
+      this.overlay = null;
+    }));
   }
-  async activateView() {
-    var _a;
-    const { workspace } = this.app;
-    let leaf = workspace.getLeavesOfType(VIEW_TYPE)[0];
-    const activeGraph = workspace.getActiveViewOfType(KGStrataView);
-    if (activeGraph) leaf = activeGraph.leaf;
-    if (!leaf) {
-      leaf = workspace.getLeaf("tab");
-      await leaf.setViewState({ type: VIEW_TYPE, active: true });
-    }
-    await workspace.revealLeaf(leaf);
-    const parent = leaf.parent;
-    if (parent && Array.isArray(parent.children)) {
-      const index3 = parent.children.indexOf(leaf);
-      if (index3 >= 0) (_a = parent.selectTabIndex) == null ? void 0 : _a.call(parent, index3);
-    }
-    window.setTimeout(() => {
-      var _a2;
-      if (!this.settings.followActiveLeaf) return;
-      const f2 = workspace.getActiveFile();
-      if (!f2) return;
-      const view = (_a2 = workspace.getLeavesOfType(VIEW_TYPE)[0]) == null ? void 0 : _a2.view;
-      if (view && view instanceof KGStrataView) {
-        view.onActiveLeafChange();
+  async toggleGraph() {
+    if (this.toggling) return;
+    this.toggling = true;
+    try {
+      const { workspace } = this.app;
+      if (this.overlay) {
+        this.overlay.hide();
+        this.overlay = null;
+        return;
       }
-    }, 120);
+      const current = workspace.getMostRecentLeaf(workspace.rootSplit);
+      const markdownLeaf = (current == null ? void 0 : current.view.getViewType()) === "markdown" ? current : workspace.getLeavesOfType("markdown")[0];
+      const leaf = markdownLeaf != null ? markdownLeaf : workspace.getLeaf("tab");
+      if (!this.overlay) {
+        this.overlay = new GraphOverlay(this, leaf);
+      }
+      await this.overlay.show();
+      await workspace.revealLeaf(leaf);
+    } finally {
+      this.toggling = false;
+    }
   }
   onunload() {
+    var _a;
+    (_a = this.overlay) == null ? void 0 : _a.dispose();
+    this.overlay = null;
   }
 };
 var KGStrataSettingTab = class extends import_obsidian.PluginSettingTab {

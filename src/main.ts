@@ -1,6 +1,6 @@
 import {
-  ItemView, Plugin, PluginSettingTab, Setting, App,
-  TFile, WorkspaceLeaf, debounce, MarkdownView,
+  Plugin, PluginSettingTab, Setting, App,
+  TFile, debounce, MarkdownView, WorkspaceLeaf,
 } from 'obsidian';
 import { createRoot, type Root } from 'react-dom/client';
 import { createElement } from 'react';
@@ -13,7 +13,6 @@ import { KGStrataPanels } from './panels';
 import workerText from './worker.txt';
 const WORKER_SRC: string | null = (workerText && typeof workerText === 'string') ? workerText : null;
 
-const VIEW_TYPE = 'kgstrata-graph-view';
 const LAYOUT_WORKER_THRESHOLD = 300;
 
 interface Settings extends BuildOptions {
@@ -27,7 +26,8 @@ const DEFAULT_SETTINGS: Settings = {
   idleRotate: false, followActiveLeaf: true, themeFollow: true,
 };
 
-class KGStrataView extends ItemView {
+/** 图谱覆盖层：直接嵌入当前 Markdown 标签页的内容区，不是独立标签页。 */
+class GraphOverlay {
   private root: Root | null = null;
   private strata: Strata | null = null;
   private layout: StrataLayout | null = null;
@@ -38,44 +38,99 @@ class KGStrataView extends ItemView {
   private rebuilding = false;
   private disposed = false;
   private layoutGeneration = 0;
+  private container: HTMLElement | null = null;
+  private originalContent: HTMLElement | null = null;
+  private fadeTimer: number | null = null;
 
-  constructor(leaf: WorkspaceLeaf, private plugin: KGStrataPlugin) { super(leaf); }
-  getViewType() { return VIEW_TYPE; }
-  getDisplayText() { return 'KGStrata 分层图谱'; }
-  getIcon() { return 'orbit'; }
+  constructor(private plugin: KGStrataPlugin, private leaf: WorkspaceLeaf) {}
 
-  async onOpen() {
+  async show() {
+    if (!(this.leaf.view instanceof MarkdownView)) return;
+    // 如果已有容器，先移除（复用实例时）
+    if (this.container) {
+      this.container.remove();
+      this.container = null;
+    }
+    const contentEl = this.leaf.view.contentEl;
     this.disposed = false;
-    const c = this.contentEl;
-    c.empty();
-    c.addClass('kgs-view');
-
-    this.root = createRoot(c);
+    this.originalContent = contentEl;
+    this.container = contentEl.createDiv({ cls: 'kgs-overlay kgs-view' });
+    this.container.style.cssText = 'position:absolute;inset:0;z-index:10;background:var(--background-primary);opacity:0;transition:opacity 200ms ease;';
+    // 只隐藏真正的编辑器子节点，不隐藏任何已有的覆盖层
+    for (const child of Array.from(contentEl.children)) {
+      if (child !== this.container && !child.classList.contains('kgs-overlay')) {
+        (child as HTMLElement).style.visibility = 'hidden';
+      }
+    }
+    this.root = createRoot(this.container);
     this.renderPanels();
-
-    const d = debounce(() => { if (!this.disposed) void void this.rebuild(); }, 700, true);
-    this.registerEvent(this.app.vault.on('modify', d));
-    this.registerEvent(this.app.vault.on('create', d));
-    this.registerEvent(this.app.vault.on('delete', d));
-    this.registerEvent(this.app.vault.on('rename', d));
-
-    this.registerEvent(this.app.workspace.on('active-leaf-change', (leaf) => {
-      if (!leaf || !(leaf.view instanceof MarkdownView)) return;
-      this.onActiveLeafChange();
-    }));
-
-    this.registerEvent(this.app.workspace.on('css-change', () => {
-      if (this.strata && this.plugin.settings.themeFollow) this.strata.setTheme(obsidianTheme());
-    }));
+    // 清理可能残留的其他覆盖层（防止累积）
+    for (const el of Array.from(contentEl.querySelectorAll('.kgs-overlay'))) {
+      if (el !== this.container) el.remove();
+    }
+    // 下一帧淡入，编辑器在过渡期间始终有内容，不会露出白底。
+    this.container.getBoundingClientRect();
+    this.container.style.opacity = '1';
+    const d = debounce(() => { if (!this.disposed) void this.rebuild(); }, 700, true);
+    this.plugin.registerEvent(this.plugin.app.vault.on('modify', d));
+    this.plugin.registerEvent(this.plugin.app.vault.on('create', d));
+    this.plugin.registerEvent(this.plugin.app.vault.on('delete', d));
+    this.plugin.registerEvent(this.plugin.app.vault.on('rename', d));
   }
 
-  /** 切换到 Markdown 笔记时，在图谱中定位该笔记（仅当该笔记在图中）。 */
-  onActiveLeafChange() {
-    if (!this.plugin.settings.followActiveLeaf || !this.strata || !this.data) return;
-    const f = this.app.workspace.getActiveFile();
-    if (!f) return;
-    const id = 'note:' + f.path;
-    if (this.data.nodes.some((n) => n.id === id)) this.strata.select(id);
+  hide() {
+    if (this.disposed) return;
+    this.disposed = true;
+    // 先取消未完成的清理，避免重复 hide 导致状态错乱。
+    if (this.fadeTimer !== null) window.clearTimeout(this.fadeTimer);
+    // 只恢复真正的编辑器子节点，不动其他覆盖层
+    if (this.originalContent) {
+      for (const child of Array.from(this.originalContent.children)) {
+        if (child.classList.contains('kgs-overlay')) continue;
+        const el = child as HTMLElement;
+        el.style.visibility = '';
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 200ms ease';
+      }
+      void this.originalContent.offsetHeight;
+      for (const child of Array.from(this.originalContent.children)) {
+        if (child.classList.contains('kgs-overlay')) continue;
+        (child as HTMLElement).style.opacity = '1';
+      }
+    }
+    if (this.container) this.container.style.opacity = '0';
+    this.fadeTimer = window.setTimeout(() => this.cleanup(), 200);
+  }
+
+  /** 立即释放资源；卸载或叶子被替换时不能等动画。 */
+  dispose() {
+    if (this.fadeTimer !== null) window.clearTimeout(this.fadeTimer);
+    this.disposed = true;
+    this.restoreEditor();
+    this.cleanup();
+  }
+
+  private restoreEditor() {
+    if (!this.originalContent) return;
+    for (const child of Array.from(this.originalContent.children)) {
+      if (child.classList.contains('kgs-overlay')) continue;
+      const el = child as HTMLElement;
+      el.style.visibility = '';
+      el.style.opacity = '';
+      el.style.transition = '';
+    }
+  }
+
+  private cleanup() {
+    this.fadeTimer = null;
+    this.strata?.dispose();
+    this.strata = null;
+    this.pathNotesListeners.clear();
+    this.root?.unmount();
+    this.root = null;
+    this.container?.remove();
+    this.container = null;
+    this.originalContent = null;
   }
 
   private renderPanels() {
@@ -111,11 +166,9 @@ class KGStrataView extends ItemView {
   }
 
   private async openNote(path: string) {
-    const f = this.app.vault.getAbstractFileByPath(path);
+    const f = this.plugin.app.vault.getAbstractFileByPath(path);
     if (!(f instanceof TFile)) return;
-
-    const { workspace } = this.app;
-    // 先复用主编辑区已经打开此笔记的标签页，避免每次点击都新建。
+    const { workspace } = this.plugin.app;
     const existing = workspace.getLeavesOfType('markdown').find((leaf) =>
       leaf.view instanceof MarkdownView && leaf.view.file?.path === path
     );
@@ -123,8 +176,6 @@ class KGStrataView extends ItemView {
       await workspace.revealLeaf(existing);
       return;
     }
-
-    // 否则复用主编辑区当前的 Markdown 标签页；没有笔记页时才新建一个。
     const current = workspace.getMostRecentLeaf(workspace.rootSplit);
     const markdownLeaf = current?.view.getViewType() === 'markdown'
       ? current
@@ -138,7 +189,7 @@ class KGStrataView extends ItemView {
     if (!this.strata || this.disposed || this.rebuilding) return;
     this.rebuilding = true;
     try {
-      const data = buildFromVault(this.app, this.plugin.settings);
+      const data = buildFromVault(this.plugin.app, this.plugin.settings);
       this.data = data;
       if (data.nodes.length === 0) {
         this.layout = null;
@@ -162,64 +213,54 @@ class KGStrataView extends ItemView {
       this.rebuilding = false;
     }
   }
-
-  async onClose() {
-    this.disposed = true;
-    this.strata?.dispose();
-    this.strata = null;
-    this.pathNotesListeners.clear();
-    this.root?.unmount();
-    this.root = null;
-  }
 }
 
 export default class KGStrataPlugin extends Plugin {
   settings: Settings = { ...DEFAULT_SETTINGS };
+  private overlay: GraphOverlay | null = null;
+  private toggling = false;
 
   async onload() {
     this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData() as Partial<Settings> | null);
-    this.registerView(VIEW_TYPE, (leaf) => new KGStrataView(leaf, this));
-    this.addRibbonIcon('orbit', '打开 KGStrata 分层图谱', () => { void this.activateView(); });
-    this.addCommand({ id: 'open-graph', name: '打开分层 3D 图谱', callback: () => { void this.activateView(); } });
+    this.addRibbonIcon('orbit', '打开 KGStrata 分层图谱', () => { void this.toggleGraph(); });
+    this.addCommand({ id: 'open-graph', name: '打开分层 3D 图谱', callback: () => { void this.toggleGraph(); } });
     this.addSettingTab(new KGStrataSettingTab(this.app, this));
+    this.registerEvent(this.app.workspace.on('file-open', () => {
+      this.overlay?.dispose();
+      this.overlay = null;
+    }));
   }
 
-  async activateView() {
-    const { workspace } = this.app;
-    // 图谱是主工作区：在主编辑区打开独立标签页，而非占用左侧栏。
-    // 已有标签页直接切换过去，避免重复创建；右侧控制面板保留在图谱内部。
-    let leaf = workspace.getLeavesOfType(VIEW_TYPE)[0];
-    // 优先复用当前活动的图谱标签页，而不是拿第一个。
-    const activeGraph = workspace.getActiveViewOfType(KGStrataView);
-    if (activeGraph) leaf = activeGraph.leaf;
-    if (!leaf) {
-      // 只有首次创建时才设置视图类型。
-      leaf = workspace.getLeaf('tab');
-      await leaf.setViewState({ type: VIEW_TYPE, active: true });
-    }
-    // 已有图谱叶子时，直接 revealLeaf + selectTabIndex，完全不调 setViewState。
-    await workspace.revealLeaf(leaf);
-    const parent = leaf.parent as unknown as {
-      children?: unknown[];
-      selectTabIndex?: (index: number) => void;
-    };
-    if (parent && Array.isArray(parent.children)) {
-      const index = parent.children.indexOf(leaf);
-      if (index >= 0) parent.selectTabIndex?.(index);
-    }
-    // 延迟定位：等切换完成后再定位当前笔记，避免切换瞬间触发对旧笔记的高亮。
-    window.setTimeout(() => {
-      if (!this.settings.followActiveLeaf) return;
-      const f = workspace.getActiveFile();
-      if (!f) return;
-      const view = workspace.getLeavesOfType(VIEW_TYPE)[0]?.view;
-      if (view && view instanceof KGStrataView) {
-        view.onActiveLeafChange();
+  async toggleGraph() {
+    if (this.toggling) return;
+    this.toggling = true;
+    try {
+      const { workspace } = this.app;
+      if (this.overlay) {
+        this.overlay.hide();
+        this.overlay = null;
+        return;
       }
-    }, 120);
+      const current = workspace.getMostRecentLeaf(workspace.rootSplit);
+      const markdownLeaf = current?.view.getViewType() === 'markdown'
+        ? current
+        : workspace.getLeavesOfType('markdown')[0];
+      const leaf = markdownLeaf ?? workspace.getLeaf('tab');
+      // 复用已有覆盖层实例，避免快速切换时累积
+      if (!this.overlay) {
+        this.overlay = new GraphOverlay(this, leaf);
+      }
+      await this.overlay.show();
+      await workspace.revealLeaf(leaf);
+    } finally {
+      this.toggling = false;
+    }
   }
 
-  onunload() {}
+  onunload() {
+    this.overlay?.dispose();
+    this.overlay = null;
+  }
 }
 
 class KGStrataSettingTab extends PluginSettingTab {

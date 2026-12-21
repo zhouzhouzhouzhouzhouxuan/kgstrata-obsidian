@@ -44,6 +44,8 @@ const reactBundle = await rollup({
       // 把 script 资源创建点替换为返回 null（不创建 DOM 节点）
       'resource = ownerDocument.createElement("script")': 'resource = null',
       'styleProps = hoistableRoot.createElement("script")': 'styleProps = null',
+      // 总览仰角从 0.5/0.55 改为接近平视的 0.08 弧度（约 4.6 度）
+      'elevation:e.hero.hero>=0?.5:.55': 'elevation:0.08',
     },
   })],
   onwarn(warning, warn) {

@@ -83,6 +83,21 @@
   gap: 8px;
 }
 
+/* NodeSearch 默认相对画布绝对定位；嵌入右栏后改为正常文档流，
+   让“搜索 / 定位”折叠按钮始终完整显示在搜索框上方。 */
+.kgs-right .kgs-panel-scroll > .kgs-search {
+  position: relative;
+  inset: auto;
+  z-index: 2;
+  width: 100%;
+  margin-bottom: 8px;
+}
+.kgs-right .kgs-search-popup {
+  left: 0;
+  right: auto;
+  width: 100%;
+}
+
 .kgs-path-label {
   display: flex;
   flex-direction: column;
@@ -112,16 +127,18 @@
 .kgs-path-list button { width: 100%; text-align: left; padding: 3px 6px; margin-bottom: 3px; }
 
 /* 原生轨道的 top/margin 会被 Obsidian 改写。横线直接画在输入框垂直中心，
-   轨道与圆点都取 14px 同高、零偏移，圆心必然与横线重合。 */
-.kgs-view .kgs-panel input.kgs-range[type='range'] {
+   轨道与圆点都取 14px 同高、零偏移，圆心必然与横线重合。
+   提高优先级，防止 Prism 等全局滑杆样式覆盖。 */
+.kgs-panel input.kgs-range[type='range'],
+.kgs-panel input.kgs-range[type='range']:where(:not(:disabled)) {
   -webkit-appearance: none;
   appearance: none;
-  height: 14px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: linear-gradient(var(--kgs-track), var(--kgs-track)) center / 100% 2px no-repeat;
-  box-shadow: none;
+  height: 14px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: linear-gradient(var(--kgs-track), var(--kgs-track)) center / 100% 2px no-repeat !important;
+  box-shadow: none !important;
 }
 .kgs-view .kgs-panel input.kgs-range[type='range']::-webkit-slider-runnable-track {
   height: 14px;
@@ -134,14 +151,14 @@
   -webkit-appearance: none;
   appearance: none;
   position: relative;
-  top: 0;
-  width: 14px;
-  height: 14px;
-  margin-top: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--kgs-accent);
-  box-shadow: var(--kgs-glow, 0 0 10px rgba(var(--kgs-accent-rgb), 0.7));
+  top: 0 !important;
+  width: 14px !important;
+  height: 14px !important;
+  margin-top: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: var(--kgs-accent) !important;
+  box-shadow: var(--kgs-glow, 0 0 10px rgba(var(--kgs-accent-rgb), 0.7)) !important;
 }
 .kgs-view .kgs-panel input.kgs-range[type='range']::-moz-range-track {
   height: 14px;
