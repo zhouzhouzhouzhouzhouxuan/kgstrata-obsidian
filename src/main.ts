@@ -7,7 +7,6 @@ import { createElement } from 'react';
 import type { Strata, StrataLayout, StrataData } from 'kgstrata';
 import { buildFromVault, notePathFromId, BuildOptions } from './graph-data';
 import { computeLayout, computeLayoutMainThread, makeInjectedProvider } from './layout';
-import { obsidianTheme } from './theme';
 import { KGStrataPanels } from './panels';
 // @ts-ignore worker 源码由构建时内联
 import workerText from './worker.txt';
@@ -55,11 +54,10 @@ class GraphOverlay {
     this.disposed = false;
     this.originalContent = contentEl;
     this.container = contentEl.createDiv({ cls: 'kgs-overlay kgs-view' });
-    this.container.style.cssText = 'position:absolute;inset:0;z-index:10;background:var(--background-primary);opacity:0;transition:opacity 200ms ease;';
     // 只隐藏真正的编辑器子节点，不隐藏任何已有的覆盖层
     for (const child of Array.from(contentEl.children)) {
       if (child !== this.container && !child.classList.contains('kgs-overlay')) {
-        (child as HTMLElement).style.visibility = 'hidden';
+        (child as HTMLElement).addClass('kgs-editor-hidden');
       }
     }
     this.root = createRoot(this.container);
@@ -70,7 +68,7 @@ class GraphOverlay {
     }
     // 下一帧淡入，编辑器在过渡期间始终有内容，不会露出白底。
     this.container.getBoundingClientRect();
-    this.container.style.opacity = '1';
+    this.container.addClass('kgs-shown');
     const d = debounce(() => { if (!this.disposed) void this.rebuild(); }, 700, true);
     this.plugin.registerEvent(this.plugin.app.vault.on('modify', d));
     this.plugin.registerEvent(this.plugin.app.vault.on('create', d));
@@ -88,17 +86,17 @@ class GraphOverlay {
       for (const child of Array.from(this.originalContent.children)) {
         if (child.classList.contains('kgs-overlay')) continue;
         const el = child as HTMLElement;
-        el.style.visibility = '';
-        el.style.opacity = '0';
-        el.style.transition = 'opacity 200ms ease';
+        el.removeClass('kgs-editor-hidden');
+        el.addClass('kgs-editor-fade');
+        el.removeClass('kgs-shown');
       }
       void this.originalContent.offsetHeight;
       for (const child of Array.from(this.originalContent.children)) {
         if (child.classList.contains('kgs-overlay')) continue;
-        (child as HTMLElement).style.opacity = '1';
+        (child as HTMLElement).addClass('kgs-shown');
       }
     }
-    if (this.container) this.container.style.opacity = '0';
+    if (this.container) { this.container.removeClass('kgs-shown'); this.container.addClass('kgs-hiding'); }
     this.fadeTimer = window.setTimeout(() => this.cleanup(), 200);
   }
 
@@ -115,9 +113,9 @@ class GraphOverlay {
     for (const child of Array.from(this.originalContent.children)) {
       if (child.classList.contains('kgs-overlay')) continue;
       const el = child as HTMLElement;
-      el.style.visibility = '';
-      el.style.opacity = '';
-      el.style.transition = '';
+      el.removeClass('kgs-editor-hidden');
+      el.removeClass('kgs-editor-fade');
+      el.removeClass('kgs-shown');
     }
   }
 

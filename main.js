@@ -51850,10 +51850,9 @@ var GraphOverlay = class {
     this.disposed = false;
     this.originalContent = contentEl;
     this.container = contentEl.createDiv({ cls: "kgs-overlay kgs-view" });
-    this.container.style.cssText = "position:absolute;inset:0;z-index:10;background:var(--background-primary);opacity:0;transition:opacity 200ms ease;";
     for (const child of Array.from(contentEl.children)) {
       if (child !== this.container && !child.classList.contains("kgs-overlay")) {
-        child.style.visibility = "hidden";
+        child.addClass("kgs-editor-hidden");
       }
     }
     this.root = (0, import_client.createRoot)(this.container);
@@ -51862,7 +51861,7 @@ var GraphOverlay = class {
       if (el !== this.container) el.remove();
     }
     this.container.getBoundingClientRect();
-    this.container.style.opacity = "1";
+    this.container.addClass("kgs-shown");
     const d2 = (0, import_obsidian.debounce)(() => {
       if (!this.disposed) void this.rebuild();
     }, 700, true);
@@ -51879,17 +51878,20 @@ var GraphOverlay = class {
       for (const child of Array.from(this.originalContent.children)) {
         if (child.classList.contains("kgs-overlay")) continue;
         const el = child;
-        el.style.visibility = "";
-        el.style.opacity = "0";
-        el.style.transition = "opacity 200ms ease";
+        el.removeClass("kgs-editor-hidden");
+        el.addClass("kgs-editor-fade");
+        el.removeClass("kgs-shown");
       }
       void this.originalContent.offsetHeight;
       for (const child of Array.from(this.originalContent.children)) {
         if (child.classList.contains("kgs-overlay")) continue;
-        child.style.opacity = "1";
+        child.addClass("kgs-shown");
       }
     }
-    if (this.container) this.container.style.opacity = "0";
+    if (this.container) {
+      this.container.removeClass("kgs-shown");
+      this.container.addClass("kgs-hiding");
+    }
     this.fadeTimer = window.setTimeout(() => this.cleanup(), 200);
   }
   /** 立即释放资源；卸载或叶子被替换时不能等动画。 */
@@ -51904,9 +51906,9 @@ var GraphOverlay = class {
     for (const child of Array.from(this.originalContent.children)) {
       if (child.classList.contains("kgs-overlay")) continue;
       const el = child;
-      el.style.visibility = "";
-      el.style.opacity = "";
-      el.style.transition = "";
+      el.removeClass("kgs-editor-hidden");
+      el.removeClass("kgs-editor-fade");
+      el.removeClass("kgs-shown");
     }
   }
   cleanup() {
